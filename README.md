@@ -71,6 +71,18 @@ $env:MONGO_URI = 'mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/aci'; npm run 
 
 The first log line names the host and database it connected to, with the password hidden. A successful run ends with `[seed] Done`.
 
+## API
+
+The API answers under `/api`. [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
+
+| Request                   | Returns                                                               |
+|---------------------------|-----------------------------------------------------------------------|
+| `GET /api/health`         | `status: ok`, and whether the database is `connected`                 |
+| `GET /api/constructs`     | Every construct, sorted A–Z by name                                   |
+| `GET /api/constructs/:id` | One construct; 404 if no construct has that id, 400 if it's malformed |
+
+If MongoDB can't be reached, the construct routes answer 503 with `{"error":"Database unavailable"}`.
+
 ## Environment variables
 
 The server reads a `.env` file in the repo root; the client doesn't need one. Create it with these keys. It's listed in `.gitignore`, so it never gets committed.
@@ -104,6 +116,7 @@ Run these from the repo root.
 | `npm run seed`                    | Replaces the sample constructs in the database `MONGO_URI` points at (see [Sample data](#sample-data))                                           |
 | `npm run build`                   | Builds the client into `client/dist`                                                                                                             |
 | `npm run lint`                    | Lints every workspace                                                                                                                            |
+| `npm run typecheck`               | Type-checks the API and the shared package (`npm run build` checks the client)                                                                   |
 | `npm install <package> -w client` | Adds a package to the client (use `-w server` for the API)                                                                                       |
 
 ## Project layout
