@@ -1,0 +1,26 @@
+# Saved requests for the Arasaka Construct Interface API (card 10).
+#
+# In VS Code, install the REST Client extension (humao.rest-client), open this file,
+# and click "Send Request" above a request. The response opens in a panel beside it.
+#
+# Before sending: start MongoDB (docker compose up -d mongo), run npm run seed,
+# and start the app with npm run dev. If you run only the API (npm run dev -w server),
+# change @baseUrl to http://localhost:3001/api.
+
+@baseUrl = http://localhost:8888/api
+
+### Health check: "database" should say "connected"
+GET {{baseUrl}}/health
+
+### Every construct, A-Z by name (10 after npm run seed)
+# @name list
+GET {{baseUrl}}/constructs
+
+### One construct: the first one in the list. Send the list request above first.
+GET {{baseUrl}}/constructs/{{list.response.body.$[0]._id}}
+
+### A well-formed id that no construct has: 404 "Construct not found"
+GET {{baseUrl}}/constructs/000000000000000000000000
+
+### A malformed id: 400 "Invalid id"
+GET {{baseUrl}}/constructs/not-an-id
