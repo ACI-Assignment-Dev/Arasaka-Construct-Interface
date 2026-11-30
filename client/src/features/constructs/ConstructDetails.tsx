@@ -32,7 +32,7 @@ export function ConstructDetails({ construct }: ConstructDetailsProps) {
                     </div>
                     <div>
                         <dt>Last scan</dt>
-                        <dd>{construct.scannedAt || 'Unknown'}</dd>
+                        <dd>{construct.scannedAt?.slice(0, 10) || 'Unknown'}</dd>
                     </div>
                 </dl>
 

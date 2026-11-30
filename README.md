@@ -24,13 +24,15 @@ https://arasaka-construct-interface.netlify.app/
 git clone https://github.com/BiscuitBoi227/Arasaka-Construct-Interface.git
 cd Arasaka-Construct-Interface
 npm install
-npm run dev -w client
+docker compose up -d mongo
+npm run seed
+npm run dev
 ```
 
-Then open http://localhost:5173.
+Then open http://localhost:8888. The seed and the API read MONGO_URI from the .env file described in Environment variables.
 
-The client currently opens to a dashboard skeleton with local preview records. Select a construct to see its details at a readable URL such as `/constructs/johnny-silverhand`.
-Visit an unknown path, such as `/missing`, to see the themed 404 page. Edit and Delete are visible placeholders until those features are connected.
+The dashboard lists every construct from GET /api/constructs. Select one to see its details at /constructs/<its id>. If the API or the database is down, the dashboard says so
+and offers to try again. Visit an unknown path, such as /missing, to see the themed 404 page. Edit and Delete are visible placeholders until those features are connected.
 
 Always run `npm install` from the repo root, not inside `client/` or `server/`. One install sets up all three workspaces: `client`, `server` and `shared`.
 
@@ -110,7 +112,7 @@ Run these from the repo root.
 | Command                           | What it does                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | `npm install`                     | Installs everything for all workspaces                                                                                                           |
-| `npm run dev -w client`           | Starts the client at http://localhost:5173                                                                                                       |
+| `npm run dev -w client`           | Starts the client alone at http://localhost:5173. The dashboard needs the API, so use npm run dev to see constructs                              |
 | `npm run dev -w server`           | Starts the API on the `PORT` in `.env` (3001 if unset) and restarts it when you save a server file. Check it at http://localhost:3001/api/health |
 | `npm run dev`                     | Starts the client and API together at http://localhost:8888 (needs the Netlify CLI and the API)                                                  |
 | `npm run seed`                    | Replaces the sample constructs in the database `MONGO_URI` points at (see [Sample data](#sample-data))                                           |
