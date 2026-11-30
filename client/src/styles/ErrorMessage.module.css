@@ -1,0 +1,40 @@
+/* Same panel as the 404 page, sized to sit inside a page. */
+.panel {
+    max-width: 680px;
+    padding: clamp(24px, 5vw, 40px);
+    border: 1px solid var(--color-border);
+    border-top: 2px solid var(--color-brand);
+    background: var(--color-surface);
+}
+
+.code {
+    margin: 0 0 10px;
+    color: var(--color-accent);
+    font: 13px var(--font-mono);
+}
+
+.panel h2 {
+    margin: 0 0 8px;
+    font: 700 clamp(24px, 4vw, 34px)/1.15 var(--font-display);
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.panel p:not(.code) {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+.retry {
+    margin-top: 22px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-accent);
+    background: transparent;
+    color: var(--color-accent);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.retry:hover {
+    background: var(--color-accent-soft);
+}

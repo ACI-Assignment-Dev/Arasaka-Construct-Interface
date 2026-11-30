@@ -1,9 +1,12 @@
 import { useParams } from 'react-router'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { AppLayout } from '../components/layout/AppLayout'
+import { Spinner } from '../components/Spinner'
 import { ConstructDetails } from '../features/constructs/ConstructDetails'
 import { ConstructList } from '../features/constructs/ConstructList'
 import styles from '../styles/ConstructArchive.module.css'
 import { useConstructs } from '../features/constructs/useConstructs'
+import { ApiError } from '../lib/api'
 import { NotFoundPage } from './NotFoundPage'
 
 export function DashboardPage() {
@@ -19,8 +22,15 @@ export function DashboardPage() {
 
     return (
         <AppLayout eyebrow="DATABASE / CONSTRUCTS" title="Construct Archive">
-            {archive.status === 'loading' && <p>Loading constructs…</p>}
-            {archive.status === 'error' && <p>The construct archive couldn't be loaded.</p>}
+            {archive.status === 'loading' && <Spinner label="Loading constructs…"/>}
+            {archive.status === 'error' && (
+                <ErrorMessage
+                    code={errorCode(archive.error)}
+                    title="Archive offline"
+                    message="The construct archive can't be reached right now. Try again in a moment."
+                    onRetry={archive.retry}
+                />
+            )}
             {archive.status === 'ready' && (
                 <div className={styles.workspace}>
                     <ConstructList constructs={constructs} selectedId={selected?._id}/>
@@ -43,4 +53,10 @@ export function DashboardPage() {
             )}
         </AppLayout>
     )
+}
+
+// ERROR / 503 when the API answered (503 means the database is down), and
+// ERROR / NO SIGNAL when the API couldn't be reached at all.
+function errorCode(error: Error) {
+    return error instanceof ApiError && error.status > 0 ? `ERROR / ${error.status}` : 'ERROR / NO SIGNAL'
 }
