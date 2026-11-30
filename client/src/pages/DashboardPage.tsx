@@ -1,46 +1,62 @@
 import { useParams } from 'react-router'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { AppLayout } from '../components/layout/AppLayout'
+import { Spinner } from '../components/Spinner'
 import { ConstructDetails } from '../features/constructs/ConstructDetails'
 import { ConstructList } from '../features/constructs/ConstructList'
-import { previewConstructs } from '../features/constructs/previewConstructs'
-import styles from '../features/constructs/ConstructArchive.module.css'
+import styles from '../styles/ConstructArchive.module.css'
+import { useConstructs } from '../features/constructs/useConstructs'
+import { ApiError } from '../lib/api'
 import { NotFoundPage } from './NotFoundPage'
 
 export function DashboardPage() {
-  const { id } = useParams()
-  const selected = id
-    ? previewConstructs.find((construct) => construct.slug === id || construct._id === id)
-    : previewConstructs[0]
+    const { id } = useParams()
+    const archive = useConstructs()
+    const constructs = archive.status === 'ready' ? archive.constructs : []
+    // /constructs/:id selects that construct; / opens on the first one.
+    const selected = id ? constructs.find((construct) => construct._id === id) : constructs[0]
 
-  if (!selected) {
-    return <NotFoundPage title="Construct not found" />
-  }
+    if (archive.status === 'ready' && id && !selected) {
+        return <NotFoundPage title="Construct not found"/>
+    }
 
-  return (
-    <AppLayout>
-      <div className={styles.intro}>
-        <p className={styles.eyebrow}>DATABASE / CONSTRUCTS</p>
-        <h1>Construct Archive</h1>
-      </div>
+    return (
+        <AppLayout eyebrow="DATABASE / CONSTRUCTS" title="Construct Archive">
+            {archive.status === 'loading' && <Spinner label="Loading constructs…"/>}
+            {archive.status === 'error' && (
+                <ErrorMessage
+                    code={errorCode(archive.error)}
+                    title="Archive offline"
+                    message="The construct archive can't be reached right now. Try again in a moment."
+                    onRetry={archive.retry}
+                />
+            )}
+            {archive.status === 'ready' && (
+                <div className={styles.workspace}>
+                    <ConstructList constructs={constructs} selectedId={selected?._id}/>
+                    {selected && <ConstructDetails construct={selected}/>}
+                    <aside className={styles.controls} aria-labelledby="control-heading">
+                        <div className={styles.panelHeading}>
+                            <span className={styles.eyebrow}>ACCESS PANEL</span>
+                            <h2 id="control-heading">Actions</h2>
+                        </div>
+                        <div className={styles.controlBody}>
+                            <button type="button" disabled>
+                                Edit record
+                            </button>
+                            <button type="button" disabled>
+                                Delete record
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            )}
+        </AppLayout>
+    )
+}
 
-      <div className={styles.workspace}>
-        <ConstructList constructs={previewConstructs} selectedId={selected._id} />
-        <ConstructDetails construct={selected} />
-        <aside className={styles.controls} aria-labelledby="control-heading">
-          <div className={styles.panelHeading}>
-            <span className={styles.eyebrow}>ACCESS PANEL</span>
-            <h2 id="control-heading">Actions</h2>
-          </div>
-          <div className={styles.controlBody}>
-            <button type="button" disabled>
-              Edit record
-            </button>
-            <button type="button" disabled>
-              Delete record
-            </button>
-          </div>
-        </aside>
-      </div>
-    </AppLayout>
-  )
+// ERROR / 503 when the API answered (503 means the database is down), and
+// ERROR / NO SIGNAL when the API couldn't be reached at all.
+function errorCode(error: Error) {
+    return error instanceof ApiError && error.status > 0 ? `ERROR / ${error.status}` : 'ERROR / NO SIGNAL'
 }
