@@ -2,7 +2,7 @@
 
 The app stores data in two databases:
 
-- **MongoDB (required)** is the source of truth for users, constructs and conversations. Every API route reads and writes it through Mongoose.
+- **MongoDB (required)** is the source of truth for users, constructs and conversations. Application models use Mongoose; session and rate-limit libraries use the shared native MongoDB client.
 - **Neo4j (optional, backlog cards 35–45)** holds the relationship graph: which constructs know each other and which skills they share. It stores only ids, names and links, never a second copy of construct details.
 
 Files in this folder:
@@ -86,6 +86,22 @@ erDiagram
 - **Indexes:** `users.username` (unique); `constructs { clearanceLevel, name }` for the clearance-filtered list sorted by name (cards 10 and 20); `conversations { userId, constructId }`; `discoveries { userId, relationshipId }` (unique, so a discovery is recorded once).
 - **The API enforces the links.** MongoDB doesn't check references, so the delete routes clean up after themselves (see section 3).
 - **Optional parts:** `conversations` is needed only if the AI chat keeps history (cards 29–30; card 30 currently says history isn't saved). `discoveries` belongs to the Neo4j backlog (cards 44–45).
+
+## Authentication storage
+
+The implemented user model normalizes usernames with trim/lowercase and a unique index. Usernames are 3–32 ASCII letters, digits, dots, underscores, or hyphens; display names are trimmed and limited to 80 characters. Passwords accept 15–128 Unicode characters without trimming and are stored as Argon2id hashes. `passwordHash` is excluded from normal queries and every public response. Public registration always creates an analyst.
+
+`connect-mongo` owns the `sessions` collection; it has no competing Mongoose model:
+
+| Field | Storage |
+| --- | --- |
+| `_id` | Session ID string |
+| `expires` | Date, TTL index with `expireAfterSeconds: 0` |
+| `session` | Serialized JSON: `userId`, `authenticatedAt`, `csrfToken`, and library cookie metadata |
+
+Anonymous bootstrap sessions contain no user ID. The browser holds only a signed opaque session ID cookie, not a JWT. Each protected request reloads the user and derives permissions from their current role. Idle and absolute expiry are enforced without waiting for asynchronous TTL cleanup. Logout destroys the session.
+
+`rate-limiter-flexible` owns `auth_attempts`, with a unique `key` index and an `expire` TTL index. Keys hash the relevant IP/username inputs; records track shared request/failure counts. `npm run db:init` provisions both libraries' indexes and user uniqueness. Sessions and attempt records are infrastructure collections, separate from the domain diagram above.
 
 ## 2. Neo4j (optional)
 

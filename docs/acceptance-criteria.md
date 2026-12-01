@@ -27,7 +27,7 @@ A criterion is ticked in Jira only when every test case that covers it passes.
 | --- | --- | --- |
 | Local | http://localhost:8888 after `npm run dev` | Day-to-day testing and the database-down checks |
 | `dev` branch deploy | The Netlify branch deploy for `dev` | Cards 21 and 27: every check must also pass here |
-| Automated | `npm test` from the repo root (in-memory MongoDB) | Cards 54 and 55 |
+| Automated | `npm test` from the repo root (isolated disposable databases on local MongoDB) | Cards 54 and 55 |
 
 ### Seed data
 
@@ -35,12 +35,12 @@ Card 20 asks us to write down the expected counts before testing. The test cases
 
 | Clearance | Seeded constructs | Seen by |
 | --- | --- | --- |
-| 1 | 4 | analyst, netrunner, executive |
+| 1 | 3 | analyst, netrunner, executive |
 | 2 | 3 | netrunner, executive |
-| 3 | 3 | executive |
+| 3 | 4 | executive |
 | **Total** | **10** | |
 
-So each role's dashboard should list: **analyst 4, netrunner 7, executive 10.**
+So each role's dashboard should list: **analyst 3, netrunner 6, executive 10.**
 
 ### Test accounts
 
@@ -63,37 +63,16 @@ The seed script adds one account per role (card 19). Passwords come from `.env` 
 
 ### Making API calls by hand
 
-**Logged in, from the browser.** Open DevTools on the app's tab and run this in the Console. The auth cookie goes with the request.
+Use [api.http](api.http) with the REST Client cookie jar enabled. Send CSRF bootstrap first, then login with its token and cookie. Login rotates both the session and CSRF token; use the new token for logout or future writes. GET requests need only the cookie. Keep cookie files, tokens, and passwords out of commits and screenshots.
+
+For browser reads while logged in:
 
 ```js
-// GET
-const r = await fetch('/api/constructs/PASTE_ID');
-console.log(r.status, await r.json());
-
-// POST or PUT
-const w = await fetch('/api/constructs', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ name: 'TC API', bio: 'Created by a test.', clearanceLevel: 1 }),
-});
-console.log(w.status, await w.json());
-// For a 204 response (delete), log only w.status.
+const response = await fetch('/api/constructs/PASTE_ID');
+console.log(response.status, await response.json());
 ```
 
-**Logged out, or as a chosen role, from a terminal:**
-
-```bash
-# Logged out
-curl -i http://localhost:8888/api/constructs
-
-# As a role: log in once, then reuse the cookie
-curl -c cookies.txt -H "Content-Type: application/json" \
-  -d '{"username":"<username>","password":"<password>"}' \
-  http://localhost:8888/api/auth/login
-curl -i -b cookies.txt http://localhost:8888/api/constructs
-```
-
-On Windows PowerShell, type `curl.exe` instead of `curl`. The saved requests in `docs/api.http` (card 10) also work with VS Code's REST Client extension, which keeps the login cookie between requests.
+Future construct writes require the current `/api/auth/me` CSRF token in `X-CSRF-Token` and the actual construct fields, including `history` and `personality`. CRUD cases below remain pending until their routes and forms exist; current permitted buttons remain disabled.
 
 ---
 
@@ -201,7 +180,7 @@ On Windows PowerShell, type `curl.exe` instead of `curl`. The saved requests in 
 1. Open `/login`.
 2. Enter the analyst's username and a wrong password, and submit.
 
-**Expected:** I stay on `/login`, and the form shows `Invalid username or password`. Network shows `POST /api/auth/login` → 401, and no auth cookie is set.
+**Expected:** I stay on `/login`, and the form shows `Invalid username or password`. Network shows `POST /api/auth/login` → 401, and no authenticated session is created. An anonymous CSRF cookie may already exist.
 
 #### TC-16-02 · An unknown username gets the same error
 
@@ -248,7 +227,7 @@ On Windows PowerShell, type `curl.exe` instead of `curl`. The saved requests in 
 2. Enter a new username (for example `tc-user-1118`), a display name and a password, and submit.
 3. If the app doesn't log you in, log in with the new account.
 
-**Expected:** Registration succeeds, the header shows the role `analyst`, and the dashboard lists 4 constructs.
+**Expected:** Registration succeeds and opens login. After logging in, the header shows `analyst` and the dashboard lists 3 constructs.
 
 #### TC-16-07 · A taken username is refused
 
@@ -335,8 +314,8 @@ curl -i -X DELETE http://localhost:8888/api/constructs/<C1>
 
 | Account | Constructs listed | Highest clearance shown |
 | --- | --- | --- |
-| analyst | 4 | 1 |
-| netrunner | 7 | 2 |
+| analyst | 3 | 1 |
+| netrunner | 6 | 2 |
 | executive | 10 | 3 |
 
 **Expected:** The page and the API both match the table, and no construct above the account's clearance appears anywhere in the JSON.
@@ -488,7 +467,7 @@ grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|font-family" client/src \
 2. Enter name `TC Construct`, alias `Echo`, affiliation `Arasaka`, occupation `Netrunner`, bio `Created by TC-23-01.`, status `Active`, integrity `85`, clearance `2`, today's scan date, skills `Breach protocol, Stealth` and traits `Calm, Calculating`.
 3. Save.
 
-**Expected:** Network shows `POST /api/constructs` → 201. I land on `/constructs/<new id>`, which shows the values I entered, and the netrunner's dashboard now lists 8 constructs.
+**Expected:** Network shows `POST /api/constructs` → 201. I land on `/constructs/<new id>`, which shows the values I entered, and the netrunner's dashboard now lists 7 constructs.
 
 #### TC-23-02 · The API saves a valid construct with its creator
 
@@ -694,7 +673,7 @@ The stories depend on these technical cards. Their criteria are short API or set
 | TC-05-01 | ACI-5 | Local data survives a restart | `docker compose up -d mongo`, `npm run seed`, `docker compose down`, `docker compose up -d mongo`, then count constructs in Compass or `mongosh` | Still 10 constructs | Manual |
 | TC-06-01 | ACI-6 | The live site and API answer | Open the Netlify URL, then `<site>/api/health` | The app loads, and health returns 200 | Manual |
 | TC-06-02 | ACI-6 | Deep links survive a refresh | On the live site, open `/constructs/<C1>` directly and refresh | The app loads, not Netlify's 404 page | Manual |
-| TC-07-01 | ACI-7 | Health reports the database | `GET /api/health` with MongoDB running, then stopped | Reports the database connected, then not connected, and the server log shows a readable error | Manual |
+| TC-07-01 | ACI-7 | Database outage is handled | Authenticated `GET /api/constructs` with MongoDB running, then stopped | Returns data, then sanitized 503; public health stays minimal and logs report the outage | Manual |
 | TC-08-01 | ACI-8 | The model rejects bad values | Model test: validate a construct missing `name`, `bio` or `clearanceLevel`; with integrity 101 or -1; with clearance 0 or 4; with an unknown status | Each fails with a validation error naming the field; a valid construct passes and gets `createdAt` and `updatedAt` when saved | Automated (optional) |
 | TC-09-01 | ACI-9 | The seed can be re-run | Run `npm run seed` twice, then count constructs by clearance | 10 constructs (4, 3 and 3), at least 3 statuses, no duplicates | Manual |
 | TC-10-01 | ACI-10 | The list is sorted by name | As the executive, `GET /api/constructs` | 10 constructs in A–Z order by name | Manual |
@@ -749,7 +728,7 @@ When you run a manual test case, copy it into `docs/testing.md` and add the resu
 
 | ID | Test | Expected | Actual | Result | Tester | Date |
 | --- | --- | --- | --- | --- | --- | --- |
-| TC-16-01 | A wrong password is rejected with a generic error | Stay on `/login`, generic error, 401, no cookie | | Pass / Fail | | |
+| TC-16-01 | A wrong password is rejected with a generic error | Stay on `/login`, generic error, 401, no authenticated session | | Pass / Fail | | |
 
 - Log every failure as a Jira Bug with a `P1`–`P4` label. P1 and P2 bugs break a core feature or workflow, or lose or expose data, and block the v1.0 release.
 - Run the cases on the `dev` branch deploy as well as locally.

@@ -8,10 +8,11 @@ type AppLayoutProps = {
     title?: string
     // Small line above the title , such as "DATABASE / CONSTRUCTS".
     eyebrow?: string
+    headerContent?: ReactNode
     children: ReactNode
 }
 
-export function AppLayout({ title, eyebrow, children }: AppLayoutProps) {
+export function AppLayout({ title, eyebrow, children, headerContent }: AppLayoutProps) {
     return (
         <div className={styles.shell}>
             <header className={styles.header}>
@@ -21,6 +22,7 @@ export function AppLayout({ title, eyebrow, children }: AppLayoutProps) {
                     </span>
                     <span className={styles.brandSubtitle}>CONSTRUCT INTERFACE</span>
                 </Link>
+                {headerContent}
             </header>
             <main className={styles.main}>
                 {title && (
