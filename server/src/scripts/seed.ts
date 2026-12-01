@@ -1,6 +1,8 @@
 import { connectToMongo, disconnectFromMongo } from '../db/mongo';
 import { Construct } from '../modules/constructs/construct.model';
 import { constructSeeds } from './seedConstructs';
+import { initializeAuthIndexes } from '../db/indexes';
+import { prepareSeedUsers, saveSeedUsers } from './seedUsers';
 
 // npm run seed (from project root)
 // Replaces the sample constructs in whatever database that MONGO_URI points at.
@@ -50,8 +52,11 @@ async function seedConstructs(): Promise<void> {
 try {
     await connectToMongo();
     // Wait until the collection and its indexes (unique slug, clearance_name) exist before touching data.
+    await initializeAuthIndexes();
+    const users = await prepareSeedUsers();
     await Construct.init();
     await seedConstructs();
+    await saveSeedUsers(users);
     console.log('[seed] Done');
 } catch (error) {
     console.error(`[seed] Seeding failed: ${(error as Error).message}`);
