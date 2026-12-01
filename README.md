@@ -44,6 +44,47 @@ available to local tools at `localhost:27017`, matching the `MONGO_URI` below.
 Run `docker compose down` to stop MongoDB. The named volume and its data remain in place for the next `docker compose up -d mongo`. Avoid `docker compose down -v` unless you
 intend to delete the local database.
 
+## Live database (MongoDB Atlas)
+
+The live site, the `dev` branch deploy and Deploy Previews read a free MongoDB Atlas cluster. Netlify passes its connection string to the API as `MONGO_URI`, so the string
+never goes in the repo. Local development keeps using Docker.
+
+To set it up (one teammate, once):
+
+1. **Cluster.** In Atlas, select **Create** and choose the **Free** tier (M0) on AWS, in a US East region near Netlify's functions in Ohio.
+2. **App user.** Under **Security → Database & Network Access → Database Users**, add a user with **Password** authentication, the username `aci_app` and a password made with
+   the command below. Under **Specific Privileges**, give it `readWrite` on the `aci` database, then delete its built-in role. Also delete any user Atlas made during setup,
+   because that one has the Atlas admin role.
+3. **Network access.** Under **IP Access List**, select **Add IP Address → Allow Access from Anywhere** (`0.0.0.0/0`). Netlify Functions have no fixed IP addresses, so the
+   password is the only lock.
+4. **Connection string.** **Clusters → Connect → Drivers and Client Libraries** shows `mongodb+srv://<db_username>:<db_password>@CLUSTER.xxxxx.mongodb.net/`. Fill in the user
+   and password, and add the database name after the last slash: `mongodb+srv://aci_app:PASSWORD@CLUSTER.xxxxx.mongodb.net/aci`. Without `/aci`, MongoDB uses a database called
+   `test`, which `aci_app` isn't allowed to write to.
+5. **Netlify.** Under **Project configuration → Environment variables**, select **Add a variable → Add a single variable**. Use the key `MONGO_URI` and the string from step 4
+   as the value, the same for all deploy contexts. Leave **Contains secret values** unticked: on the free plan, secret-flagged variables have been reported to reach functions
+   empty or masked, and the flag can't be removed once set. Netlify stores every variable encrypted either way.
+6. **Deploy.** Functions only see a new or changed variable after the next deploy. A merge into `dev` redeploys the branch deploy; for production, use **Deploys → Trigger
+   deploy** or wait for the next merge into `main`.
+7. **Seed.** Fill Atlas with the sample data, as shown in [Sample data](#sample-data).
+8. **Check.** On the deploy, `/api/health` answers `"database":"connected"` and the dashboard lists the sample constructs.
+
+Make the password on your own computer, and keep it in a password manager:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+```
+
+It prints 32 random letters, digits, `-` and `_`, none of which need escaping in a connection string.
+
+If `/api/health` says `"database":"disconnected"`, open **Logs & metrics → Functions → api** in Netlify (choose the branch) and read the first `[db]` line:
+
+| The `[db]` line says                                             | Fix                                           |
+|------------------------------------------------------------------|-----------------------------------------------|
+| `MONGO_URI is not set`                                           | Add the variable, then deploy again           |
+| `bad auth`                                                       | The user or password in `MONGO_URI` is wrong  |
+| `Could not connect to any servers in your MongoDB Atlas cluster` | Add `0.0.0.0/0` to the IP Access List         |
+| `querySrv ENOTFOUND`                                             | The cluster address in `MONGO_URI` has a typo |
+
 ## Sample data
 
 `npm run seed` fills the database with 10 sample constructs covering clearance levels 1–3 and all four statuses. The records live in
@@ -57,21 +98,21 @@ docker compose up -d mongo
 npm run seed
 ```
 
-**MongoDB Atlas.** Put the Atlas connection string in front of the command for that one run. A `MONGO_URI` set this way wins over the one in
-`.env`. Include the database name (`/aci`) in the string, or MongoDB writes to a database called `test`. Your IP address must be on the
-cluster's Network Access list.
-
-```bash
-# macOS, Linux, Git Bash
-MONGO_URI='mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/aci' npm run seed
-```
+**MongoDB Atlas.** Give the seed the Atlas connection string from [Live database](#live-database-mongodb-atlas) for one run. A `MONGO_URI` set this way wins over the one in
+`.env`. These commands ask for the string instead of taking it on the command line, so the password stays out of your shell history. Paste it when asked and press Enter:
 
 ```powershell
 # Windows PowerShell
-$env:MONGO_URI = 'mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/aci'; npm run seed; Remove-Item Env:MONGO_URI
+$env:MONGO_URI = Read-Host 'Atlas MONGO_URI'; npm run seed; Remove-Item Env:MONGO_URI
 ```
 
-The first log line names the host and database it connected to, with the password hidden. A successful run ends with `[seed] Done`.
+```bash
+# macOS, Linux, Git Bash (the string stays hidden while you paste it)
+printf 'Atlas MONGO_URI: '; read -rs MONGO_URI; echo; MONGO_URI="$MONGO_URI" npm run seed; unset MONGO_URI
+```
+
+The first log line names the host and database it connected to, with the password hidden. For Atlas, check that it names a host ending in `mongodb.net` and the database `aci`,
+not `localhost/aci`. A successful run ends with `[seed] Done`. Seed Atlas again whenever the sample data changes, so the live site has it too.
 
 ## API
 
@@ -100,6 +141,8 @@ AI_API_KEY=
 ```
 
 Generate a value for `JWT_SECRET` with:
+
+The live site doesn't use a `.env` file: Netlify passes `MONGO_URI` to the API from the project's environment variables (see [Live database](#live-database-mongodb-atlas)).
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
