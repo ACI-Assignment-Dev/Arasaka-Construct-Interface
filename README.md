@@ -24,17 +24,15 @@ https://arasaka-construct-interface.netlify.app/
 git clone https://github.com/BiscuitBoi227/Arasaka-Construct-Interface.git
 cd Arasaka-Construct-Interface
 npm install
-cp .env.example .env
-# Fill SESSION_SECRET and the three seed passwords before continuing.
 docker compose up -d mongo
-npm run db:init
 npm run seed
 npm run dev
 ```
 
 Then open http://localhost:8888. The seed and the API read MONGO_URI from the .env file described in Environment variables.
 
-Log in to open the archive. Public registration creates an analyst and returns you to login. The dashboard retrieves constructs allowed by your current database role: analyst sees level 1, netrunner levels 1–2, and executive levels 1–3. Select a construct to see its details. Errors offer a retry; logout removes archive content from the interface. Role-allowed Create, Edit, and Delete buttons remain disabled placeholders until CRUD is implemented.
+The dashboard lists every construct from GET /api/constructs. Select one to see its details at /constructs/<its id>. If the API or the database is down, the dashboard says so
+and offers to try again. Visit an unknown path, such as /missing, to see the themed 404 page. Edit and Delete are visible placeholders until those features are connected.
 
 Always run `npm install` from the repo root, not inside `client/` or `server/`. One install sets up all three workspaces: `client`, `server` and `shared`.
 
@@ -93,8 +91,6 @@ If `/api/health` says `"database":"disconnected"`, open **Logs & metrics → Fun
 `server/src/scripts/seedConstructs.ts`. Run it again whenever you want a fresh set: it removes the old copies of the seeds (matched by `slug`)
 before inserting new ones, so it never creates duplicates. Constructs you created in the app are left alone.
 
-The script also creates `analyst`, `netrunner`, and `executive` accounts using the three seed password variables. Passwords must contain 15–128 characters. Repeat runs preserve existing seeded passwords and refuse ordinary accounts that conflict with seed usernames or IDs. Construct replacement changes seeded construct IDs. Existing seeds contain three level-1, three level-2, and four level-3 records: the visible counts are **3 / 6 / 10**.
-
 **Local database.** Start MongoDB, then seed it. The script reads `MONGO_URI` from the root `.env`:
 
 ```bash
@@ -122,43 +118,35 @@ not `localhost/aci`. A successful run ends with `[seed] Done`. Seed Atlas again 
 
 The API answers under `/api`. [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
 
-| Request | Returns |
-| --- | --- |
-| `GET /api/health` | Public `{ "status": "ok" }` liveness |
-| `GET /api/auth/csrf` | CSRF token and anonymous session cookie |
-| `POST /api/auth/register` | Analyst public identity; does not log in |
-| `POST /api/auth/login` | Public identity, replacement CSRF token, renewed session cookie |
-| `GET /api/auth/me` | Current identity and CSRF token |
-| `POST /api/auth/logout` | 204 after destroying the session |
-| `GET /api/constructs` | Authorized constructs, sorted A–Z |
-| `GET /api/constructs/:id` | Authorized construct; hidden and missing IDs both return 404 |
+| Request                   | Returns                                                               |
+|---------------------------|-----------------------------------------------------------------------|
+| `GET /api/health`         | `status: ok`, and whether the database is `connected`                 |
+| `GET /api/constructs`     | Every construct, sorted A–Z by name                                   |
+| `GET /api/constructs/:id` | One construct; 404 if no construct has that id, 400 if it's malformed |
 
-Mutating auth requests require `X-CSRF-Token` and the session cookie. A supplied Origin must match `APP_ORIGIN`. Anonymous archive requests return 401; forbidden actions return 403; malformed IDs return 400 after authentication. Storage failures return a sanitized 503. Auth limits return 429 with `Retry-After`. API responses use `Cache-Control: no-store`.
+If MongoDB can't be reached, the construct routes answer 503 with `{"error":"Database unavailable"}`.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` in the repo root. It is ignored by Git; never put server credentials in `VITE_*` variables.
+The server reads a `.env` file in the repo root; the client doesn't need one. Create it with these keys. It's listed in `.gitignore`, so it never gets committed.
 
-| Variable | Value |
-| --- | --- |
-| `PORT` | Local API port, default `3001` |
-| `MONGO_URI` | Local `mongodb://localhost:27017/aci`, or Atlas URI including database name |
-| `SESSION_SECRET` | Stable secret generated from at least 32 random bytes, shared by all API instances |
-| `APP_ORIGIN` | Exact browser origin without trailing slash; local `http://localhost:8888` |
-| `TRUST_PROXY` | Trusted proxy hop count; default `0` |
-| `SEED_ANALYST_PASSWORD`, `SEED_NETRUNNER_PASSWORD`, `SEED_EXECUTIVE_PASSWORD` | Required only for seeding; no default passwords |
+```bash
+PORT=3001
+MONGO_URI=mongodb://localhost:27017/aci
+JWT_SECRET=
+SEED_ANALYST_PASSWORD=
+SEED_NETRUNNER_PASSWORD=
+SEED_EXECUTIVE_PASSWORD=
+AI_API_KEY=
+```
 
-Generate `SESSION_SECRET` with:
+Generate a value for `JWT_SECRET` with:
 
 The live site doesn't use a `.env` file: Netlify passes `MONGO_URI` to the API from the project's environment variables (see [Live database](#live-database-mongodb-atlas)).
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
-
-Authentication uses MongoDB sessions, not JWTs. The `aci.sid` cookie is HttpOnly, SameSite=Lax, and Secure in production or hosted Netlify functions. Local development permits HTTP. Sessions expire after 30 idle minutes or eight hours total; anonymous CSRF sessions last ten minutes. `npm run db:init` provisions user uniqueness and session/rate-limit TTL indexes; it does not seed records. The seed script also provisions these indexes.
-
-For Netlify, configure `MONGO_URI`, `SESSION_SECRET`, and the exact HTTPS `APP_ORIGIN` for each deployment context, then provision indexes against that database using `db:init`. Keep the secret stable across instances. The existing `serverless-http` adapter supplies encrypted transport and client IP; keep `TRUST_PROXY=0` unless your verified deployment topology requires otherwise. Argon2 is externalized in `netlify.toml` for native binary packaging. Hosted cookie round trips and Argon2 runtime performance still require an actual HTTPS preview check; see [testing notes](docs/testing.md).
 
 ## Common commands
 
@@ -170,8 +158,6 @@ Run these from the repo root.
 | `npm run dev -w client`           | Starts the client alone at http://localhost:5173. The dashboard needs the API, so use npm run dev to see constructs                              |
 | `npm run dev -w server`           | Starts the API on the `PORT` in `.env` (3001 if unset) and restarts it when you save a server file. Check it at http://localhost:3001/api/health |
 | `npm run dev`                     | Starts the client and API together at http://localhost:8888 (needs the Netlify CLI and the API)                                                  |
-| `npm run db:init` | Provisions authentication indexes in the configured database |
-| `npm test` | Runs auth integration tests against disposable databases on local MongoDB |
 | `npm run seed`                    | Replaces the sample constructs in the database `MONGO_URI` points at (see [Sample data](#sample-data))                                           |
 | `npm run build`                   | Builds the client into `client/dist`                                                                                                             |
 | `npm run lint`                    | Lints every workspace                                                                                                                            |

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { AuthLayout } from '../features/auth/AuthLayout'
+import { AppLayout } from '../components/layout/AppLayout'
 import styles from '../styles/NotFoundPage.module.css'
 
 type NotFoundPageProps = {
@@ -8,7 +8,7 @@ type NotFoundPageProps = {
 
 export function NotFoundPage({ title = 'Page not found' }: NotFoundPageProps) {
     return (
-        <AuthLayout>
+        <AppLayout>
             <section className={styles.panel}>
                 <p className={styles.code}>ERROR / 404</p>
                 <h1>{title}</h1>
@@ -16,6 +16,6 @@ export function NotFoundPage({ title = 'Page not found' }: NotFoundPageProps) {
                     Back to dashboard
                 </Link>
             </section>
-        </AuthLayout>
+        </AppLayout>
     )
 }

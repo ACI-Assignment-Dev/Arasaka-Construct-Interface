@@ -1,48 +1,26 @@
-# REST Client: enable its cookie jar; run bootstrap before register/login.
-# Set seed passwords in root .env. Use APP_ORIGIN matching the browser origin.
+# Saved requests for the Arasaka Construct Interface API (card 10).
+#
+# In VS Code, install the REST Client extension (humao.rest-client), open this file,
+# and click "Send Request" above a request. The response opens in a panel beside it.
+#
+# Before sending: start MongoDB (docker compose up -d mongo), run npm run seed,
+# and start the app with npm run dev. If you run only the API (npm run dev -w server),
+# change @baseUrl to http://localhost:3001/api.
+
 @baseUrl = http://localhost:8888/api
 
-### Public liveness
+### Health check: "database" should say "connected"
 GET {{baseUrl}}/health
 
-### Anonymous CSRF session
-# @name csrf
-GET {{baseUrl}}/auth/csrf
-
-### Register an analyst, then log in separately
-# @prompt username
-# @prompt name
-# @prompt password
-POST {{baseUrl}}/auth/register
-Content-Type: application/json
-X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
-
-{"username":"{{username}}","name":"{{name}}","password":"{{password}}"}
-
-### Seed analyst login (3 visible constructs; netrunner 6, executive 10)
-# @name login
-POST {{baseUrl}}/auth/login
-Content-Type: application/json
-X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
-
-{"username":"analyst","password":"{{$dotenv SEED_ANALYST_PASSWORD}}"}
-
-### Restore current identity and token
-GET {{baseUrl}}/auth/me
-
-### Authorized constructs
+### Every construct, A-Z by name (10 after npm run seed)
 # @name list
 GET {{baseUrl}}/constructs
 
-### First visible construct
+### One construct: the first one in the list. Send the list request above first.
 GET {{baseUrl}}/constructs/{{list.response.body.$[0]._id}}
 
-### Missing or hidden id returns 404 after login
+### A well-formed id that no construct has: 404 "Construct not found"
 GET {{baseUrl}}/constructs/000000000000000000000000
 
-### Malformed id returns 400 after login
+### A malformed id: 400 "Invalid id"
 GET {{baseUrl}}/constructs/not-an-id
-
-### Destroy session; subsequent archive calls return 401
-POST {{baseUrl}}/auth/logout
-X-CSRF-Token: {{login.response.body.$.csrfToken}}

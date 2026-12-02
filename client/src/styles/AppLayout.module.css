@@ -52,7 +52,6 @@
 
 @media (max-width: 700px) {
     .header {
-        flex-wrap: wrap;
         padding: 16px;
     }
 

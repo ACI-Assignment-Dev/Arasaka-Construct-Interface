@@ -12,9 +12,7 @@
     "build": "npm run build -w client",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "seed": "npm run seed -w server",
-    "db:init": "npm run db:init -w server",
-    "test": "npm run test -w server"
+    "seed": "npm run seed -w server"
   },
   "dependencies": {
     "serverless-http": "^4.0.0"
