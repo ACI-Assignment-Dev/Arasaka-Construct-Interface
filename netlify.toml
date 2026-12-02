@@ -4,7 +4,7 @@ publish = "client/dist"
 
 [functions]
 directory = "netlify/functions"
-external_node_modules = ["express", "argon2"]
+external_node_modules = ["express"]
 node_bundler = "esbuild"
 
 [dev]

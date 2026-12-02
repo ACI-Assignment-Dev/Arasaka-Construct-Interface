@@ -1,9 +1,0 @@
-passwords stored as Argon2 hashes in mongo
-accounts are set to lowest clearance by default
-to give more clearance, make the acc and then update its role in mongodb compass
-sessions expire after 30 minutes idle or 8 hours total
-mongodb queries only return permitted constructs
-CSRF tokens protect auth submissions
-rate limits protect repeat attempts
-hidden constructs show the same 404 as missing ones for confidentiality
-

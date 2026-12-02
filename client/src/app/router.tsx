@@ -1,6 +1,3 @@
-import { LoginPage } from '../pages/LoginPage'
-import { RegisterPage } from '../pages/RegisterPage'
-import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { Route, Routes } from 'react-router'
 import { DashboardPage } from '../pages/DashboardPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
@@ -8,13 +5,9 @@ import { NotFoundPage } from '../pages/NotFoundPage'
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route element={<ProtectedRoute />}>
       <Route path="/" element={<DashboardPage />} />
       <Route path="/constructs/:id" element={<DashboardPage />} />
       <Route path="*" element={<NotFoundPage />} />
-      </Route>
     </Routes>
   )
 }
