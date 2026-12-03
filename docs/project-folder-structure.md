@@ -96,7 +96,7 @@ arasaka-construct-interface/
 │   │   │   └── neo4j.ts                  # backlog (card 37)
 │   │   ├── middleware/
 │   │   │   ├── requireAuth.ts            # card 15
-│   │   │   ├── requireRole.ts            # card 19
+│   │   │   ├── requirePermission.ts            # card 19
 │   │   │   ├── requireDatabase.ts        # connects before the first query (card 10)
 │   │   │   ├── validateId.ts             # 400 for a malformed :id (card 10)
 │   │   │   ├── notFound.ts               # JSON 404 (card 4)
@@ -187,10 +187,10 @@ arasaka-construct-interface/
 | An API endpoint                  | The module's routes, controller and service                                  | `modules/constructs/construct.routes.ts` |
 | A database query                 | The module's service                                                         | `construct.service.ts`                   |
 | A Mongoose schema                | The module's model                                                           | `construct.model.ts`                     |
-| Middleware many routes use       | `server/src/middleware/`                                                     | `requireRole.ts`                         |
+| Middleware many routes use       | `server/src/middleware/`                                                     | `requirePermission.ts`                         |
 | A script you run by hand         | `server/src/scripts/`, plus an npm script                                    | `seed.ts` → `npm run seed`               |
 | A type or rule both sides use    | `shared/src/`                                                                | `permissions.ts`                         |
-| An environment variable          | `.env`, `.env.example`, `config/env.ts`, and Netlify's environment variables | `JWT_SECRET`                             |
+| An environment variable          | `.env`, `.env.example`, `config/env.ts`, and Netlify's environment variables | `SESSION_SECRET`                             |
 | A whole new feature              | One folder on each side                                                      | `features/graph/` + `modules/graph/`     |
 | Research notes                   | `docs/decisions.md`                                                          | Card 2's API decision                    |
 | Manual test results              | `docs/testing.md`                                                            | Card 21's access checks                  |
@@ -395,14 +395,16 @@ same pattern.
 |-------------------------------|--------------------------------------------------------------|-----------------|
 | `.env` (root)                 | Real values for local development                            | Never           |
 | `.env.example` (root)         | Every variable name, with placeholder values                 | Yes             |
-| Netlify environment variables | Live values: the Atlas `MONGO_URI`, `JWT_SECRET`, the AI key | Kept by Netlify |
+| Netlify environment variables | Live values: the Atlas `MONGO_URI`, `SESSION_SECRET`, the AI key | Kept by Netlify |
 | `server/src/config/env.ts`    | The one place the code reads `process.env`                   | Yes             |
 
 ```bash
 # .env.example: copy to .env and fill in real values. Never commit .env.
 PORT=3001
 MONGO_URI=mongodb://localhost:27017/aci
-JWT_SECRET=replace-with-a-long-random-string
+SESSION_SECRET=replace-with-at-least-32-random-bytes
+APP_ORIGIN=http://localhost:8888
+TRUST_PROXY=0
 
 # Test-account passwords for the seed script (card 19)
 SEED_ANALYST_PASSWORD=
@@ -604,3 +606,9 @@ If card 1 already set up `client/` and `server/` as separate npm projects:
 - [Express on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/express/): the function file, the `/api` redirect and the `[functions]` settings
 - [Local development with Netlify Dev](https://docs.netlify.com/api-and-cli-guides/cli-guides/local-development): the `[dev]` block and `framework = "#custom"`
 - The sprint plan: the cards referenced by number throughout this file
+
+## Implemented session authentication
+
+`server/src/config/session.ts` owns the cached MongoDB session store; `db/indexes.ts` provisions indexes. Auth controllers and credential validation live in `modules/auth/`, user storage and public serialization in `modules/users/`, and shared guards in `middleware/`. `shared/src/permissions.ts` defines action permissions and role clearance; `shared/src/user.ts` defines the public identity.
+
+Client auth state and forms live in `features/auth/`. `AuthLayout` supplies identity and logout through the generic `AppLayout` header slot, preserving the rule that generic components do not import features. Auth styles use the existing theme variables in `styles/Auth.module.css`. Tests live beside the auth module. The folder tree also includes planned features; CRUD and graph work remain pending.

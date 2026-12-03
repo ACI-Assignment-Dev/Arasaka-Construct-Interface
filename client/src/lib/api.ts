@@ -19,7 +19,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
     let response: Response
     try {
-        response = await fetch(path, { ...init, headers })
+        response = await fetch(path, { credentials: 'same-origin', ...init, headers })
     } catch (error) {
         // A cancelled request isn't a failure; pass it on untouched.
         if (init?.signal?.aborted) throw error
@@ -32,6 +32,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     const body: unknown = await response.json().catch(() => undefined)
 
     if (!response.ok) {
+        if (response.status === 401 && path.startsWith('/api/constructs')) window.dispatchEvent(new Event('aci:unauthorized'));
+        if (response.status === 403 && path.startsWith('/api/constructs')) window.dispatchEvent(new Event('aci:permissions-changed'));
         throw new ApiError(response.status, errorFrom(body) ?? `${path} answered ${response.status}`)
     }
     if (body === undefined) {
