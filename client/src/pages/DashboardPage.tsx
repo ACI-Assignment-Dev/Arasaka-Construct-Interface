@@ -1,6 +1,8 @@
 import { useParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { AppLayout } from '../components/layout/AppLayout'
+import { AuthLayout } from '../features/auth/AuthLayout'
+import { useAuth } from '../features/auth/useAuth'
+import { hasPermission } from '@aci/shared'
 import { Spinner } from '../components/Spinner'
 import { ConstructDetails } from '../features/constructs/ConstructDetails'
 import { ConstructList } from '../features/constructs/ConstructList'
@@ -10,6 +12,8 @@ import { ApiError } from '../lib/api'
 import { NotFoundPage } from './NotFoundPage'
 
 export function DashboardPage() {
+    const { state } = useAuth()
+    const role = state.status === 'authenticated' ? state.session.user.role : 'analyst'
     const { id } = useParams()
     const archive = useConstructs()
     const constructs = archive.status === 'ready' ? archive.constructs : []
@@ -21,7 +25,7 @@ export function DashboardPage() {
     }
 
     return (
-        <AppLayout eyebrow="DATABASE / CONSTRUCTS" title="Construct Archive">
+        <AuthLayout eyebrow="DATABASE / CONSTRUCTS" title="Construct Archive">
             {archive.status === 'loading' && <Spinner label="Loading constructs…"/>}
             {archive.status === 'error' && (
                 <ErrorMessage
@@ -35,23 +39,22 @@ export function DashboardPage() {
                 <div className={styles.workspace}>
                     <ConstructList constructs={constructs} selectedId={selected?._id}/>
                     {selected && <ConstructDetails construct={selected}/>}
-                    <aside className={styles.controls} aria-labelledby="control-heading">
+                    {hasPermission(role, 'construct:create') && <aside className={styles.controls} aria-labelledby="control-heading">
                         <div className={styles.panelHeading}>
                             <span className={styles.eyebrow}>ACCESS PANEL</span>
                             <h2 id="control-heading">Actions</h2>
                         </div>
                         <div className={styles.controlBody}>
+                            <button type="button" disabled>Create record</button>
                             <button type="button" disabled>
                                 Edit record
                             </button>
-                            <button type="button" disabled>
-                                Delete record
-                            </button>
+                            {hasPermission(role, 'construct:delete') && <button type="button" disabled>Delete record</button>}
                         </div>
-                    </aside>
+                    </aside>}
                 </div>
             )}
-        </AppLayout>
+        </AuthLayout>
     )
 }
 
