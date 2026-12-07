@@ -64,11 +64,12 @@ Run every command from the repo root, not inside `client/` or `server/`.
 
 Every route is under `/api` and answers with JSON. [More info ↓](#api-details)
 
-| Request                   | Returns                                                |
-|---------------------------|--------------------------------------------------------|
-| `GET /api/health`         | `"status":"ok"`, and whether the database is connected |
-| `GET /api/constructs`     | Every construct, A–Z by name                           |
-| `GET /api/constructs/:id` | One construct ([its fields ↓](#construct-fields))      |
+| Request                   | Returns                                                                   |
+|---------------------------|---------------------------------------------------------------------------|
+| `GET /api/health`         | `"status":"ok"`, and whether the database is connected                    |
+| `GET /api/constructs`     | Every construct, A–Z by name                                              |
+| `GET /api/constructs/:id` | One construct ([its fields ↓](#construct-fields))                         |
+| `POST /api/constructs`    | Saves a new construct (netrunners and executives) and returns it with 201 |
 
 ## Project layout
 
@@ -108,6 +109,8 @@ The details behind the links above.
 - Selecting a construct shows its details at `/constructs/<id>`.
 - If the API or the database is down, the dashboard shows "Archive offline" with a **Try again** button.
 - Unknown pages, like `/missing`, and unknown construct ids get a themed 404 page.
+- Netrunners and executives can add a construct: **Create record** opens a form at `/constructs/new`, shows a message next to each missing or invalid field, and opens the new
+  construct after saving.
 - **Edit record** and **Delete record** are disabled placeholders for now.
 
 ### Prerequisites
@@ -156,6 +159,9 @@ replaces earlier copies of the seeds (matched by `slug`) instead of duplicating 
 - `GET /api/constructs/:id` answers 400 `Invalid id` when the id can't be a MongoDB id, and 404 `Construct not found` when no construct has it.
 - When MongoDB can't be reached, the construct routes answer 503 `Database unavailable`, and `/api/health` reports `"database":"disconnected"`.
 - Errors look like `{"error":"Construct not found"}`. Unknown `/api` paths get a JSON 404.
+- `POST /api/constructs` takes the [construct fields](#construct-fields) except `slug`, `createdBy` and the timestamps, which the server sets; sending them returns 400. It
+  needs the `X-CSRF-Token` from `/api/auth/me`. `clearanceLevel` is required and can't be above your own. Analysts get 403. A missing or invalid field returns 400 with a
+  message for each one: `{"error":"Check these fields: name","fields":{"name":"Required"}}`.
 - [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
 
 ### Construct fields

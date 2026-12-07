@@ -1,0 +1,113 @@
+.panel {
+    max-width: 880px;
+    padding: 24px;
+    border: 1px solid var(--color-border);
+    border-top: 2px solid var(--color-brand);
+    background: var(--color-surface);
+}
+
+.note {
+    margin: 0 0 20px;
+    color: var(--color-muted);
+    font-size: 14px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.wide {
+    grid-column: 1 / -1;
+}
+
+.field label {
+    font: 12px var(--font-mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.field input, .field select, .field textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font: 16px var(--font-body);
+    color-scheme: dark;
+}
+
+.field textarea {
+    resize: vertical;
+}
+
+.field [aria-invalid='true'] {
+    border-color: var(--color-accent);
+}
+
+.field small {
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.field .error, .formError {
+    color: var(--color-accent);
+}
+
+.formError {
+    margin: 20px 0 0;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.actions button {
+    padding: 12px 18px;
+    border: 1px solid var(--color-accent);
+    border-radius: 0;
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+    font: 12px var(--font-mono);
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.actions button:hover {
+    background: var(--color-surface-raised);
+}
+
+.actions button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.actions a {
+    color: var(--color-muted);
+    font-size: 14px;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 650px) {
+    .panel {
+        padding: 20px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}

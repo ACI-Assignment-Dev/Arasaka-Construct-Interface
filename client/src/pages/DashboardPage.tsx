@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { AuthLayout } from '../features/auth/AuthLayout'
 import { useAuth } from '../features/auth/useAuth'
@@ -45,7 +45,7 @@ export function DashboardPage() {
                             <h2 id="control-heading">Actions</h2>
                         </div>
                         <div className={styles.controlBody}>
-                            <button type="button" disabled>Create record</button>
+                            <Link to="/constructs/new" className={styles.action}>Create record</Link>
                             <button type="button" disabled>
                                 Edit record
                             </button>

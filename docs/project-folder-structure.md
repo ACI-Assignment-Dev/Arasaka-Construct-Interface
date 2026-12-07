@@ -51,6 +51,7 @@ arasaka-construct-interface/
 │   │   │   ├── LoginPage.tsx
 │   │   │   ├── RegisterPage.tsx
 │   │   │   ├── DashboardPage.tsx
+│   │   │   ├── NewConstructPage.tsx
 │   │   │   ├── ConstructProfilePage.tsx
 │   │   │   └── NotFoundPage.tsx
 │   │   ├── features/                     # one folder per feature
@@ -187,10 +188,10 @@ arasaka-construct-interface/
 | An API endpoint                  | The module's routes, controller and service                                  | `modules/constructs/construct.routes.ts` |
 | A database query                 | The module's service                                                         | `construct.service.ts`                   |
 | A Mongoose schema                | The module's model                                                           | `construct.model.ts`                     |
-| Middleware many routes use       | `server/src/middleware/`                                                     | `requirePermission.ts`                         |
+| Middleware many routes use       | `server/src/middleware/`                                                     | `requirePermission.ts`                   |
 | A script you run by hand         | `server/src/scripts/`, plus an npm script                                    | `seed.ts` → `npm run seed`               |
 | A type or rule both sides use    | `shared/src/`                                                                | `permissions.ts`                         |
-| An environment variable          | `.env`, `.env.example`, `config/env.ts`, and Netlify's environment variables | `SESSION_SECRET`                             |
+| An environment variable          | `.env`, `.env.example`, `config/env.ts`, and Netlify's environment variables | `SESSION_SECRET`                         |
 | A whole new feature              | One folder on each side                                                      | `features/graph/` + `modules/graph/`     |
 | Research notes                   | `docs/decisions.md`                                                          | Card 2's API decision                    |
 | Manual test results              | `docs/testing.md`                                                            | Card 21's access checks                  |
@@ -391,12 +392,12 @@ export const handler = serverless(app);
 `app.ts` mounts every router under `/api` (for example `app.use('/api/constructs', constructRoutes)`), which matches the `/api/*` redirect. Netlify's Express guide uses the
 same pattern.
 
-| Where                         | What it holds                                                | Committed?      |
-|-------------------------------|--------------------------------------------------------------|-----------------|
-| `.env` (root)                 | Real values for local development                            | Never           |
-| `.env.example` (root)         | Every variable name, with placeholder values                 | Yes             |
+| Where                         | What it holds                                                    | Committed?      |
+|-------------------------------|------------------------------------------------------------------|-----------------|
+| `.env` (root)                 | Real values for local development                                | Never           |
+| `.env.example` (root)         | Every variable name, with placeholder values                     | Yes             |
 | Netlify environment variables | Live values: the Atlas `MONGO_URI`, `SESSION_SECRET`, the AI key | Kept by Netlify |
-| `server/src/config/env.ts`    | The one place the code reads `process.env`                   | Yes             |
+| `server/src/config/env.ts`    | The one place the code reads `process.env`                       | Yes             |
 
 ```bash
 # .env.example: copy to .env and fill in real values. Never commit .env.
@@ -609,6 +610,10 @@ If card 1 already set up `client/` and `server/` as separate npm projects:
 
 ## Implemented session authentication
 
-`server/src/config/session.ts` owns the cached MongoDB session store; `db/indexes.ts` provisions indexes. Auth controllers and credential validation live in `modules/auth/`, user storage and public serialization in `modules/users/`, and shared guards in `middleware/`. `shared/src/permissions.ts` defines action permissions and role clearance; `shared/src/user.ts` defines the public identity.
+`server/src/config/session.ts` owns the cached MongoDB session store; `db/indexes.ts` provisions indexes. Auth controllers and credential validation live in `modules/auth/`,
+user storage and public serialization in `modules/users/`, and shared guards in `middleware/`. `shared/src/permissions.ts` defines action permissions and role clearance;
+`shared/src/user.ts` defines the public identity.
 
-Client auth state and forms live in `features/auth/`. `AuthLayout` supplies identity and logout through the generic `AppLayout` header slot, preserving the rule that generic components do not import features. Auth styles use the existing theme variables in `styles/Auth.module.css`. Tests live beside the auth module. The folder tree also includes planned features; CRUD and graph work remain pending.
+Client auth state and forms live in `features/auth/`. `AuthLayout` supplies identity and logout through the generic `AppLayout` header slot, preserving the rule that generic
+components do not import features. Auth styles use the existing theme variables in `styles/Auth.module.css`. Tests live beside the auth module. The folder tree also includes
+planned features; CRUD and graph work remain pending.

@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import { clearanceFor } from '@aci/shared';
-import { findVisibleConstructs, findVisibleConstructById } from './construct.service';
+import { CONSTRUCT_INPUT_FIELDS, clearanceFor } from '@aci/shared';
+import { findVisibleConstructs, findVisibleConstructById, insertConstruct } from './construct.service';
 
 export async function listConstructs(req: Request, res: Response) {
     res.json(await findVisibleConstructs(clearanceFor(req.user!.role)));
@@ -13,4 +13,21 @@ export async function getConstruct(req: Request<{ id: string }>, res: Response) 
         return;
     }
     res.json(construct);
+}
+
+export async function createConstruct(req: Request, res: Response) {
+    const problem = checkConstructBody(req.body);
+    if (problem) {
+        res.status(400).json({ error: problem });
+        return;
+    }
+    res.status(201).json(await insertConstruct(req.body, req.user!));
+}
+
+function checkConstructBody(body: unknown) {
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) return 'Send the construct as a JSON object';
+    const allowed: readonly string[] = CONSTRUCT_INPUT_FIELDS;
+    const unexpected = Object.keys(body).filter((field) => !allowed.includes(field));
+    if (unexpected.length > 0) return `Unexpected field: ${unexpected.join(', ')}`;
+    return undefined;
 }

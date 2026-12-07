@@ -22,3 +22,9 @@ export type Construct = {
     createdAt?: string
     updatedAt?: string
 }
+
+export const CONSTRUCT_INPUT_FIELDS = [
+    'name', 'alias', 'gender', 'birthdate', 'affiliation', 'occupation', 'personality', 'history', 'skills', 'status', 'integrity', 'clearanceLevel', 'scannedAt',
+] as const
+
+export type ConstructInput = Partial<Pick<Construct, (typeof CONSTRUCT_INPUT_FIELDS)[number]>>

@@ -38,18 +38,20 @@ export function ConstructDetails({ construct }: ConstructDetailsProps) {
 
                 <div className={styles.integrityLabel}>
                     <span>Engram integrity</span>
-                    <strong>{construct.integrity}%</strong>
+                    <strong>{construct.integrity === undefined ? 'Unknown' : `${construct.integrity}%`}</strong>
                 </div>
-                <div
-                    className={styles.integrityTrack}
-                    role="meter"
-                    aria-label="Engram integrity"
-                    aria-valuenow={construct.integrity}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                >
-                    <span style={{ width: `${construct.integrity}%` }}/>
-                </div>
+                {construct.integrity !== undefined && (
+                    <div
+                        className={styles.integrityTrack}
+                        role="meter"
+                        aria-label="Engram integrity"
+                        aria-valuenow={construct.integrity}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                    >
+                        <span style={{ width: `${construct.integrity}%` }}/>
+                    </div>
+                )}
 
                 <section className={styles.profileSection}>
                     <h3>Profile</h3>
