@@ -17,7 +17,11 @@ POST {{baseUrl}}/auth/register
 Content-Type: application/json
 X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
 
-{"username":"{{username}}","name":"{{name}}","password":"{{password}}"}
+{
+  "username": "{{username}}",
+  "name": "{{name}}",
+  "password": "{{password}}"
+}
 
 ### Seed analyst login (3 visible constructs; netrunner 6, executive 10)
 # @name login
@@ -25,9 +29,13 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 X-CSRF-Token: {{csrf.response.body.$.csrfToken}}
 
-{"username":"analyst","password":"{{$dotenv SEED_ANALYST_PASSWORD}}"}
+{
+  "username": "analyst",
+  "password": "{{$dotenv SEED_ANALYST_PASSWORD}}"
+}
 
 ### Restore current identity and token
+# @name me
 GET {{baseUrl}}/auth/me
 
 ### Authorized constructs
@@ -42,6 +50,29 @@ GET {{baseUrl}}/constructs/000000000000000000000000
 
 ### Malformed id returns 400 after login
 GET {{baseUrl}}/constructs/not-an-id
+
+### Create a construct. Log in as the netrunner or executive first (change the
+# login request's username and $dotenv name), then run "Restore current identity" for the token.
+# @name created
+POST {{baseUrl}}/constructs
+Content-Type: application/json
+X-CSRF-Token: {{me.response.body.$.csrfToken}}
+
+{
+  "name": "TC API",
+  "gender": "Female",
+  "birthdate": "2050-01-01",
+  "personality": "Calm",
+  "history": "Created by TC-23-02.",
+  "skills": [
+    "Breach protocol",
+    "Stealth"
+  ],
+  "clearanceLevel": 1
+}
+
+### The construct just created
+GET {{baseUrl}}/constructs/{{created.response.body.$._id}}
 
 ### Destroy session; subsequent archive calls return 401
 POST {{baseUrl}}/auth/logout
