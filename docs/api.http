@@ -94,6 +94,11 @@ X-CSRF-Token: {{me.response.body.$.csrfToken}}
   "integrity": 150
 }
 
+### Delete the construct just created. Executives only: log in as the executive first,
+# then run "Restore current identity" again for the token.
+DELETE {{baseUrl}}/constructs/{{created.response.body.$._id}}
+X-CSRF-Token: {{me.response.body.$.csrfToken}}
+
 ### Destroy session; subsequent archive calls return 401
 POST {{baseUrl}}/auth/logout
 X-CSRF-Token: {{login.response.body.$.csrfToken}}

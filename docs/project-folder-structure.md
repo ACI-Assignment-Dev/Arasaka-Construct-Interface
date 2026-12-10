@@ -66,6 +66,7 @@ arasaka-construct-interface/
 │   │   │   │   ├── ConstructList.tsx     # dashboard list (card 11)
 │   │   │   │   ├── ConstructProfile.tsx  # full profile (card 22)
 │   │   │   │   ├── ConstructForm.tsx     # create + edit (cards 23, 24)
+│   │   │   │   ├── DeleteConstruct.tsx   # delete button + confirmation (card 25)
 │   │   │   │   ├── useConstructs.ts      # loads the construct list
 │   │   │   │   ├── useConstruct.ts       # loads one construct (card 24)
 │   │   │   │   └── construct.api.ts      # this feature's API calls

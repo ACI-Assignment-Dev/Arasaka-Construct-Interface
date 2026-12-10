@@ -21,7 +21,7 @@ export async function insertConstruct(input: ConstructInput, creator: PublicUser
     return construct.toObject({ versionKey: false });
 }
 
-// Changes the fields sent and leaves the rest alone (card 24). Returns null when no construct has
+// Changes the fields sent and leaves the rest alone. Returns null when no construct has
 // this id or it's above the editor's clearance, so both answer 404, the same as GET.
 export async function updateVisibleConstruct(id: string, input: ConstructInput, editor: PublicUser) {
     const construct = await Construct.findOne({ _id: id, clearanceLevel: { $lte: clearanceFor(editor.role) } });
@@ -34,6 +34,11 @@ export async function updateVisibleConstruct(id: string, input: ConstructInput, 
     // them unless given runValidators: true, and would answer a wrong type with a 500.
     await construct.save();
     return construct.toObject({ versionKey: false });
+}
+
+export async function deleteVisibleConstruct(id: string, clearance: number) {
+    const { deletedCount } = await Construct.deleteOne({ _id: id, clearanceLevel: { $lte: clearance } });
+    return deletedCount > 0;
 }
 
 // Copies the sent fields onto the construct. null makes a field blank: skills become an empty

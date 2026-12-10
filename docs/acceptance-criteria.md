@@ -77,7 +77,7 @@ console.log(response.status, await response.json());
 ```
 
 Future construct writes require the current `/api/auth/me` CSRF token in `X-CSRF-Token` and the actual construct fields, including `history` and `personality`. Create works
-since card 23; the edit and delete cases stay pending until cards 24 and 25.
+since card 23, edit since card 24 and delete since card 25.
 
 ---
 
@@ -630,14 +630,15 @@ dashboard.
 
 **Covers** AC-25.3 · **Type** Both (card 55)
 
-1. Send `DELETE /api/constructs/<C1>` as each account below.
+1. Send `DELETE /api/constructs/<C1>` with the `X-CSRF-Token` from `/api/auth/me`, as each account below.
 
 | Account   | Expected |
 |-----------|----------|
 | analyst   | 403      |
 | netrunner | 403      |
 
-**Expected:** Both return 403, and `C1` is still listed for the executive.
+**Expected:** Both return 403 with `Permission denied`, and `C1` is still listed for the executive. `Invalid CSRF token` means the token was missing, so the role wasn't
+tested.
 
 ### ACI-26 · Show only the actions my role allows
 
