@@ -6,6 +6,7 @@ import { hasPermission } from '@aci/shared'
 import { Spinner } from '../components/Spinner'
 import { ConstructDetails } from '../features/constructs/ConstructDetails'
 import { ConstructList } from '../features/constructs/ConstructList'
+import { DeleteConstruct } from '../features/constructs/DeleteConstruct'
 import styles from '../styles/ConstructArchive.module.css'
 import { useConstructs } from '../features/constructs/useConstructs'
 import { ApiError } from '../lib/api'
@@ -49,7 +50,9 @@ export function DashboardPage() {
                             {selected && hasPermission(role, 'construct:update') && (
                                 <Link to={`/constructs/${selected._id}/edit`} className={styles.action}>Edit record</Link>
                             )}
-                            {hasPermission(role, 'construct:delete') && <button type="button" disabled>Delete record</button>}
+                            {selected && hasPermission(role, 'construct:delete') && (
+                                <DeleteConstruct key={selected._id} construct={selected} onDeleted={archive.retry}/>
+                            )}
                         </div>
                     </aside>}
                 </div>

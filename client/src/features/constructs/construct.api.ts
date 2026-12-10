@@ -33,3 +33,11 @@ export function updateConstruct(id: string, input: ConstructInput, csrfToken: st
         body: JSON.stringify(body),
     })
 }
+
+// DELETE /api/constructs/:id: deletes a construct for good. The API answers 204, with no body.
+export function deleteConstruct(id: string, csrfToken: string): Promise<void> {
+    return apiFetch<void>(`/api/constructs/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': csrfToken },
+    })
+}
