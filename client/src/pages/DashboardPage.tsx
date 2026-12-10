@@ -46,9 +46,9 @@ export function DashboardPage() {
                         </div>
                         <div className={styles.controlBody}>
                             <Link to="/constructs/new" className={styles.action}>Create record</Link>
-                            <button type="button" disabled>
-                                Edit record
-                            </button>
+                            {selected && hasPermission(role, 'construct:update') && (
+                                <Link to={`/constructs/${selected._id}/edit`} className={styles.action}>Edit record</Link>
+                            )}
                             {hasPermission(role, 'construct:delete') && <button type="button" disabled>Delete record</button>}
                         </div>
                     </aside>}

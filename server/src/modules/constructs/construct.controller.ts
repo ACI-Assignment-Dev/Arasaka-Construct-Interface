@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { CONSTRUCT_INPUT_FIELDS, clearanceFor } from '@aci/shared';
-import { findVisibleConstructs, findVisibleConstructById, insertConstruct } from './construct.service';
+import { findVisibleConstructs, findVisibleConstructById, insertConstruct, updateVisibleConstruct } from './construct.service';
 
 export async function listConstructs(req: Request, res: Response) {
     res.json(await findVisibleConstructs(clearanceFor(req.user!.role)));
@@ -22,6 +22,20 @@ export async function createConstruct(req: Request, res: Response) {
         return;
     }
     res.status(201).json(await insertConstruct(req.body, req.user!));
+}
+
+export async function updateConstruct(req: Request<{ id: string }>, res: Response) {
+    const problem = checkConstructBody(req.body);
+    if (problem) {
+        res.status(400).json({ error: problem });
+        return;
+    }
+    const construct = await updateVisibleConstruct(req.params.id, req.body, req.user!);
+    if (!construct) {
+        res.status(404).json({ error: 'Construct not found' });
+        return;
+    }
+    res.json(construct);
 }
 
 function checkConstructBody(body: unknown) {
