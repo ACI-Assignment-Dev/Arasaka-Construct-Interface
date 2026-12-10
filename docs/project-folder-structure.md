@@ -52,6 +52,7 @@ arasaka-construct-interface/
 │   │   │   ├── RegisterPage.tsx
 │   │   │   ├── DashboardPage.tsx
 │   │   │   ├── NewConstructPage.tsx
+│   │   │   ├── EditConstructPage.tsx
 │   │   │   ├── ConstructProfilePage.tsx
 │   │   │   └── NotFoundPage.tsx
 │   │   ├── features/                     # one folder per feature
@@ -66,6 +67,7 @@ arasaka-construct-interface/
 │   │   │   │   ├── ConstructProfile.tsx  # full profile (card 22)
 │   │   │   │   ├── ConstructForm.tsx     # create + edit (cards 23, 24)
 │   │   │   │   ├── useConstructs.ts      # loads the construct list
+│   │   │   │   ├── useConstruct.ts       # loads one construct (card 24)
 │   │   │   │   └── construct.api.ts      # this feature's API calls
 │   │   │   └── chat/                     # stretch (card 30)
 │   │   │       ├── ChatPanel.tsx
