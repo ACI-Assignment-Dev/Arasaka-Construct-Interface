@@ -36,6 +36,7 @@ export function ConstructForm({ construct, maxClearance, submitLabel, cancelTo, 
         setErrors({})
         setFormError('')
         try {
+            checkReadable(form)
             await onSubmit(toInput(new FormData(form)))
         } catch (failure) {
             if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) {
@@ -140,6 +141,19 @@ function Field({ name, label, required, hint, error, wide, children }: FieldProp
             {error && <small id={`${name}-error`} className={styles.error}>{error}</small>}
         </div>
     )
+}
+
+// Stops a save when a box holds something the browser can't read, like 8-5 in Integrity or a date
+// with no year. The browser reports those as blank, so an edit would erase the saved value.
+// Throws the same kind of error as the API's 400, so submit() shows it next to the field.
+function checkReadable(form: HTMLFormElement) {
+    const fields: Record<string, string> = {}
+    for (const element of Array.from(form.elements)) {
+        if (element instanceof HTMLInputElement && element.validity.badInput) {
+            fields[element.name] = element.type === 'date' ? 'Enter the whole date' : 'Enter a number'
+        }
+    }
+    if (Object.keys(fields).length > 0) throw new ApiError(400, 'Check the highlighted fields.', fields)
 }
 
 // Turns the form's text into the JSON the API takes: blank fields are left out,
