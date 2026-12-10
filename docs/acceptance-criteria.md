@@ -562,11 +562,11 @@ them as separate items. Traits are saved as the text `Calm` in `personality`.
 
 **Covers** AC-24.2 · **Type** Both (card 55)
 
-1. On `T1`'s edit form, change status to `Dormant` and integrity to `60`, and save.
+1. On `T1`'s edit form, change status to `dormant` and integrity to `60`, clear Alias, and save.
 2. Refresh the profile.
 
-**Expected:** Network shows `PUT /api/constructs/<T1>` → 200. I'm back on the profile, which shows `Dormant` and `60%`. The values survive the refresh, and `updatedAt` is
-later than before.
+**Expected:** Network shows `PUT /api/constructs/<T1>` → 200. I'm back on the profile, which shows `dormant`, `60%` and no alias. The values survive the refresh, and
+`updatedAt` is later than before.
 
 #### TC-24-03 · Edit validates the same way as create
 
@@ -574,10 +574,11 @@ later than before.
 
 1. On `T1`'s edit form, clear Name, set integrity to `150`, and save.
 2. Send a `PUT /api/constructs/<T1>` that sets only integrity to 150.
-3. Reload `T1`'s profile.
+3. As the netrunner, send a `PUT /api/constructs/<T1>` with `{ "clearanceLevel": 3 }`.
+4. Reload `T1`'s profile.
 
-**Expected:** Step 1 shows the same errors as TC-23-04 and TC-23-05, next to Name and Integrity. Step 2 returns 400. Step 3 shows `T1` unchanged. If step 2 saves 150, the
-update is missing `runValidators: true`.
+**Expected:** Step 1 shows the same errors as TC-23-04 and TC-23-05, next to Name and Integrity. Steps 2 and 3 return 400, naming `integrity` and `clearanceLevel`. Step 4
+shows `T1` unchanged. If step 2 saves 150, the route skipped validation (an update without `save()` or `runValidators: true`).
 
 #### TC-24-04 · The edit route checks role and clearance
 

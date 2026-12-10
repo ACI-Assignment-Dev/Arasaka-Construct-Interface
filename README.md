@@ -70,6 +70,7 @@ Every route is under `/api` and answers with JSON. [More info ↓](#api-details)
 | `GET /api/constructs`     | Every construct, A–Z by name                                              |
 | `GET /api/constructs/:id` | One construct ([its fields ↓](#construct-fields))                         |
 | `POST /api/constructs`    | Saves a new construct (netrunners and executives) and returns it with 201 |
+| `PUT /api/constructs/:id` | Changes a construct (netrunners and executives) and returns it            |
 
 ## Project layout
 
@@ -111,7 +112,9 @@ The details behind the links above.
 - Unknown pages, like `/missing`, and unknown construct ids get a themed 404 page.
 - Netrunners and executives can add a construct: **Create record** opens a form at `/constructs/new`, shows a message next to each missing or invalid field, and opens the new
   construct after saving.
-- **Edit record** and **Delete record** are disabled placeholders for now.
+- **Edit record** opens the same form at `/constructs/<id>/edit`, filled in with the construct's current values, and goes back to its profile
+  after saving.
+- **Delete record** is a disabled placeholder for now.
 
 ### Prerequisites
 
@@ -162,6 +165,9 @@ replaces earlier copies of the seeds (matched by `slug`) instead of duplicating 
 - `POST /api/constructs` takes the [construct fields](#construct-fields) except `slug`, `createdBy` and the timestamps, which the server sets; sending them returns 400. It
   needs the `X-CSRF-Token` from `/api/auth/me`. `clearanceLevel` is required and can't be above your own. Analysts get 403. A missing or invalid field returns 400 with a
   message for each one: `{"error":"Check these fields: name","fields":{"name":"Required"}}`.
+- `PUT /api/constructs/:id` changes only the fields you send, checks them by the same rules as `POST`, with the same 400 errors, and returns the construct. A field sent as
+  `null` is cleared: `skills` becomes an empty list, and a required field answers `Required`. It needs the `X-CSRF-Token` too. Analysts get 403, and an unknown id or one
+  above your clearance gets 404.
 - [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
 
 ### Construct fields

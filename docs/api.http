@@ -74,6 +74,26 @@ X-CSRF-Token: {{me.response.body.$.csrfToken}}
 ### The construct just created
 GET {{baseUrl}}/constructs/{{created.response.body.$._id}}
 
+### Edit the construct just created. Fields left out keep their values, and null clears one.
+PUT {{baseUrl}}/constructs/{{created.response.body.$._id}}
+Content-Type: application/json
+X-CSRF-Token: {{me.response.body.$.csrfToken}}
+
+{
+  "status": "dormant",
+  "integrity": 60,
+  "alias": null
+}
+
+### An invalid edit returns 400 and changes nothing (TC-24-03)
+PUT {{baseUrl}}/constructs/{{created.response.body.$._id}}
+Content-Type: application/json
+X-CSRF-Token: {{me.response.body.$.csrfToken}}
+
+{
+  "integrity": 150
+}
+
 ### Destroy session; subsequent archive calls return 401
 POST {{baseUrl}}/auth/logout
 X-CSRF-Token: {{login.response.body.$.csrfToken}}
