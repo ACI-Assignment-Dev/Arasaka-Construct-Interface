@@ -64,13 +64,14 @@ Run every command from the repo root, not inside `client/` or `server/`.
 
 Every route is under `/api` and answers with JSON. [More info ↓](#api-details)
 
-| Request                   | Returns                                                                   |
-|---------------------------|---------------------------------------------------------------------------|
-| `GET /api/health`         | `"status":"ok"`, and whether the database is connected                    |
-| `GET /api/constructs`     | Every construct, A–Z by name                                              |
-| `GET /api/constructs/:id` | One construct ([its fields ↓](#construct-fields))                         |
-| `POST /api/constructs`    | Saves a new construct (netrunners and executives) and returns it with 201 |
-| `PUT /api/constructs/:id` | Changes a construct (netrunners and executives) and returns it            |
+| Request                      | Returns                                                                   |
+|------------------------------|---------------------------------------------------------------------------|
+| `GET /api/health`            | `"status":"ok"`, and whether the database is connected                    |
+| `GET /api/constructs`        | Every construct, A–Z by name                                              |
+| `GET /api/constructs/:id`    | One construct ([its fields ↓](#construct-fields))                         |
+| `POST /api/constructs`       | Saves a new construct (netrunners and executives) and returns it with 201 |
+| `PUT /api/constructs/:id`    | Changes a construct (netrunners and executives) and returns it            |
+| `DELETE /api/constructs/:id` | Deletes a construct for good (executives only) and answers 204            |
 
 ## Project layout
 
@@ -114,7 +115,7 @@ The details behind the links above.
   construct after saving.
 - **Edit record** opens the same form at `/constructs/<id>/edit`, filled in with the construct's current values, and goes back to its profile
   after saving.
-- **Delete record** is a disabled placeholder for now.
+- Executives can delete a construct: **Delete record** asks for confirmation, then goes back to the dashboard.
 
 ### Prerequisites
 
@@ -168,6 +169,8 @@ replaces earlier copies of the seeds (matched by `slug`) instead of duplicating 
 - `PUT /api/constructs/:id` changes only the fields you send, checks them by the same rules as `POST`, with the same 400 errors, and returns the construct. A field sent as
   `null` is cleared: `skills` becomes an empty list, and a required field answers `Required`. It needs the `X-CSRF-Token` too. Analysts get 403, and an unknown id or one
   above your clearance gets 404.
+- `DELETE /api/constructs/:id` deletes a construct for good and answers 204 with no body. It needs the `X-CSRF-Token` too. Analysts and netrunners get 403, and an unknown id
+  gets 404.
 - [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
 
 ### Construct fields
