@@ -57,12 +57,12 @@ The seed script adds one account per role (card 19). Passwords come from `.env` 
 
 ### Test ids
 
-| Name             | What it is                                                                                                                                 |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `C1`, `C2`, `C3` | The `_id` of one seeded construct at clearance 1, 2 and 3. Copy them from MongoDB Compass, or from `GET /api/constructs` as the executive. |
-| `MISSING_ID`     | `000000000000000000000000`, a well-formed id that no construct has                                                                         |
-| `BAD_ID`         | `not-an-id`, a malformed id                                                                                                                |
-| `T1`, `T2`       | Throwaway constructs you create for the edit and delete tests (TC-23-01 or TC-23-02 makes one). Run `npm run seed` afterwards to reset.    |
+| Name             | What it is                                                                                                                                                                |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `C1`, `C2`, `C3` | The `_id` of one seeded construct at clearance 1, 2 and 3. Copy them from MongoDB Compass, or from `GET /api/constructs` as the executive.                                |
+| `MISSING_ID`     | `000000000000000000000000`, a well-formed id that no construct has                                                                                                        |
+| `BAD_ID`         | `not-an-id`, a malformed id                                                                                                                                               |
+| `T1`, `T2`       | Throwaway constructs you create for the edit and delete tests (TC-23-01 or TC-23-02 makes one). Delete them afterwards: `npm run seed` only resets the sample constructs. |
 
 ### Making API calls by hand
 
@@ -143,7 +143,8 @@ six fields.
 2. Reload `/`. Mongoose may wait about 10 seconds before it gives up.
 3. Run `docker compose start mongo`, wait a few seconds, and reload.
 
-**Expected:** Step 2 shows the same friendly message as TC-11-04. The API answers with a 5xx JSON error that has no stack trace, and the server keeps running. Step 3 shows the
+**Expected:** Step 2 shows a friendly `Access service offline` message. The API answers with a 5xx JSON error that has no stack trace, and the server keeps running. Step 3
+shows the
 list again without restarting the app.
 
 #### TC-11-06 · Clicking a construct opens its profile
@@ -695,7 +696,7 @@ The stories depend on these technical cards. Their criteria are short API or set
 | TC-06-02 | ACI-6  | Deep links survive a refresh                 | On the live site, open `/constructs/<C1>` directly and refresh                                                                                      | The app loads, not Netlify's 404 page                                                                                         | Manual                     |
 | TC-07-01 | ACI-7  | Database outage is handled                   | Authenticated `GET /api/constructs` with MongoDB running, then stopped                                                                              | Returns data, then sanitized 503; public health stays minimal and logs report the outage                                      | Manual                     |
 | TC-08-01 | ACI-8  | The model rejects bad values                 | Model test: validate a construct missing `name`, `bio` or `clearanceLevel`; with integrity 101 or -1; with clearance 0 or 4; with an unknown status | Each fails with a validation error naming the field; a valid construct passes and gets `createdAt` and `updatedAt` when saved | Automated (optional)       |
-| TC-09-01 | ACI-9  | The seed can be re-run                       | Run `npm run seed` twice, then count constructs by clearance                                                                                        | 10 constructs (4, 3 and 3), at least 3 statuses, no duplicates                                                                | Manual                     |
+| TC-09-01 | ACI-9  | The seed can be re-run                       | Run `npm run seed` twice, then count constructs by clearance                                                                                        | 10 constructs (3, 3 and 4), at least 3 statuses, no duplicates                                                                | Manual                     |
 | TC-10-01 | ACI-10 | The list is sorted by name                   | As the executive, `GET /api/constructs`                                                                                                             | 10 constructs in A–Z order by name                                                                                            | Manual                     |
 | TC-10-02 | ACI-10 | A missing id returns 404                     | `GET /api/constructs/000000000000000000000000` as the executive                                                                                     | 404                                                                                                                           | Automated (add to card 54) |
 | TC-10-03 | ACI-10 | A malformed id returns 400                   | `GET /api/constructs/not-an-id` as the executive                                                                                                    | 400, and the server keeps running                                                                                             | Automated (add to card 54) |
