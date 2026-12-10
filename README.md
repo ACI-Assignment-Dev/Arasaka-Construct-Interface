@@ -203,6 +203,7 @@ The model is in `server/src/modules/constructs/construct.model.ts`, and the matc
 | [docs/database-schema.md](docs/database-schema.md)                   | The MongoDB collections and the optional Neo4j graph                                                            |
 | [docs/Database_Schema_Diagram.pdf](docs/Database_Schema_Diagram.pdf) | The database diagram, drawn with a tool for relational databases ([note](docs/DATABASE_DIAGRAM_DISCLAIMER.txt)) |
 | [docs/acceptance-criteria.md](docs/acceptance-criteria.md)           | Acceptance criteria and test cases for Sprints 1–3                                                              |
+| [docs/testing.md](docs/testing.md)                                   | Manual test results, and the bugs they found                                                                    |
 | [docs/ArchitectureDiagram.png](docs/ArchitectureDiagram.png)         | The architecture diagram                                                                                        |
 | [docs/ACI_GUI_Wireframe.png](docs/ACI_GUI_Wireframe.png)             | Wireframes of the login, dashboard and contact screens                                                          |
 | [docs/api.http](docs/api.http)                                       | Saved API requests                                                                                              |
