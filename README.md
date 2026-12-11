@@ -1,20 +1,28 @@
 # Arasaka Construct Interface
 
-A Cyberpunk 2077–themed web app for viewing and managing Soulkiller personality constructs. Built for PRO150 by a team of two. So far, it lists the construct archive from
-MongoDB and shows each construct's details. [More info ↓](#what-works-so-far)
+A Cyberpunk 2077–themed web app for an archive of Soulkiller constructs, the digital copies of people's minds. Sign in as an Arasaka analyst, netrunner or executive:
+you see only the constructs your clearance allows, and you can create, edit or delete them if your role lets you.
 
-**Live site:** https://arasaka-construct-int.netlify.app/
+**Live demo:** https://arasaka-construct-int.netlify.app
 
-**Stack:** React + Vite + TypeScript · Express API as a Netlify Function · MongoDB with Mongoose (Docker locally, Atlas live)
+![Signed in as an executive: all 10 constructs, Adam Smasher's profile, and the Create, Edit and Delete record buttons](docs/images/executive.png)
 
-[Quick start](#quick-start) · [Commands](#commands) · [API](#api) · [Project layout](#project-layout) · [Git workflow](#git-workflow) · [Deploys](#deploys) · [More info](#more-info)
+[Run it locally](#run-it-locally) · [Sample accounts](#sample-accounts) · [Features](#features) · [Tech stack](#tech-stack) · [Tests](#tests)
+· [Commands](#commands) · [Configuration](#configuration) · [Deploy your own copy](#deploy-your-own-copy) · [API](#api) · [Project structure](#project-structure)
+· [Troubleshooting](#troubleshooting)
 
-## Quick start
+## Run it locally
 
-You need [Node.js 24][node-install] (which comes with [npm][npm-install]), [Docker Desktop][docker-install] and the [Netlify CLI][netlify-cli-install]
-(`npm install -g netlify-cli`). [More info ↓](#prerequisites)
+### Prerequisites
 
-1. **Install.** Clone the repo and install all three workspaces (`client`, `server`, `shared`) at once:
+- **[Node.js 24][node]**, the version in `.nvmrc`. npm comes with it.
+- **[Docker Desktop][docker]**, or Docker Engine with the Compose plugin on Linux. It runs MongoDB for you, so start it before the app.
+- **[Netlify CLI][netlify-cli]**, which serves the app and its API together: `npm install -g netlify-cli`. Running the app locally needs no Netlify account.
+- **[Git][git]**
+
+### Steps
+
+1. **Clone and install.** One `npm install` sets up all three workspaces: `client`, `server` and `shared`.
 
    ```bash
    git clone https://github.com/ACI-Assignment-Dev/Arasaka-Construct-Interface.git
@@ -22,254 +30,283 @@ You need [Node.js 24][node-install] (which comes with [npm][npm-install]), [Dock
    npm install
    ```
 
-2. **Configure.** Create a file named `.env` in the repo root with these two lines. [More info ↓](#environment-variables)
-
-   ```ini
-   PORT=3001
-   MONGO_URI=mongodb://localhost:27017/aci
-   ```
-
-3. **Database.** With Docker Desktop running, start MongoDB and load the 10 sample constructs. [More info ↓](#local-database-and-sample-data)
+2. **Create `.env`.** Copy the example settings, then generate a session secret and a password for each sample account:
 
    ```bash
-   docker compose up -d mongo
-   npm run seed
+   cp .env.example .env
+   node -e "for (const key of ['SESSION_SECRET', 'SEED_ANALYST_PASSWORD', 'SEED_NETRUNNER_PASSWORD', 'SEED_EXECUTIVE_PASSWORD']) console.log(key + '=' + require('crypto').randomBytes(24).toString('base64url'))"
    ```
 
-4. **Run.** Start the client and API together, then open http://localhost:8888. [More info ↓](#commands-in-detail)
+   Paste the four lines it prints into `.env`, in place of the four empty ones. The other settings already work as they are ([all settings](#configuration)). In
+   Windows Command Prompt, use `copy` instead of `cp`.
+
+3. **Start the app.** With Docker running:
 
    ```bash
    npm run dev
    ```
 
-Run every command from the repo root, not inside `client/` or `server/`.
+   This starts MongoDB in Docker, downloading it the first time, and then serves the app and its API at http://localhost:8888.
+
+4. **Load the sample data.** In a second terminal, in the same folder:
+
+   ```bash
+   npm run seed
+   ```
+
+   This adds 10 sample constructs and the three [sample accounts](#sample-accounts), and ends with `[seed] Done`.
+
+5. **Sign in.** Open http://localhost:8888 and sign in as `executive`, with the `SEED_EXECUTIVE_PASSWORD` from your `.env` as the password.
+
+Run every command from the repo root. Press Ctrl+C to stop the app. MongoDB keeps running until you run `docker compose down`, and keeps its data until
+`docker compose down -v`. Stuck? See [Troubleshooting](#troubleshooting).
+
+## Sample accounts
+
+`npm run seed` creates one account for each role, with the passwords in your `.env`:
+
+| Username    | Password                  | Clearance | Sees                          | Can                           |
+|-------------|---------------------------|-----------|-------------------------------|-------------------------------|
+| `analyst`   | `SEED_ANALYST_PASSWORD`   | 1         | 3 of the 10 sample constructs | Read                          |
+| `netrunner` | `SEED_NETRUNNER_PASSWORD` | 2         | 6 of them                     | Read, create and edit         |
+| `executive` | `SEED_EXECUTIVE_PASSWORD` | 3         | All 10                        | Read, create, edit and delete |
+
+An account keeps the password it was created with, so changing these lines in `.env` later has no effect ([starting over](#troubleshooting)).
+
+Accounts made on the Register page are analysts. To give one more access, change its `role` in MongoDB. Open a MongoDB shell:
+
+```bash
+docker compose exec mongo mongosh aci
+```
+
+Run this with the account's username and its new role, `netrunner` or `executive`, then type `exit` and refresh the app:
+
+```js
+db.users.updateOne({ username: 'alice' }, { $set: { role: 'executive' } })
+```
+
+## Features
+
+- **Browse the archive.** The dashboard lists the constructs from A to Z with their status, integrity and clearance. Select one to read its full profile.
+- **Clearance by role.** Each role has a clearance level, and the API leaves out every construct above it. Even a direct link to one answers as if it didn't exist.
+- **Create, edit and delete by role.** Netrunners and executives add and edit constructs in a form that points out each missing or invalid field. Executives can
+  also delete them, after confirming. The API checks the role on every request, not just the buttons on the page.
+- **Secure sign-in.** Passwords are stored as Argon2 hashes, and sessions live in MongoDB behind an HttpOnly cookie. Every change needs a CSRF token, and repeated
+  wrong passwords are rate-limited.
+
+| Analyst: 3 constructs, read only | A new construct with missing fields | Deleting asks first |
+|:---:|:---:|:---:|
+| ![Signed in as an analyst: 3 constructs and no action buttons](docs/images/analyst.png) | ![The New Construct form, with Required under each empty required field](docs/images/create.png) | ![A dialog asking to confirm deleting Adam Smasher](docs/images/delete.png) |
+
+## Tech stack
+
+| Part     | Built with                                                                                    |
+|----------|-----------------------------------------------------------------------------------------------|
+| Client   | React 19, TypeScript, Vite and React Router                                                   |
+| API      | Express 5 and TypeScript, deployed as one Netlify Function                                    |
+| Database | MongoDB 8 with Mongoose: Docker locally, MongoDB Atlas when deployed                          |
+| Sign-in  | Sessions stored in MongoDB (express-session and connect-mongo), Argon2 hashes and CSRF tokens |
+| Tests    | Vitest and Supertest                                                                          |
+| Hosting  | Netlify                                                                                       |
+
+## Tests
+
+The automated tests check the API: signing in, clearance and what each role can do. They always use the MongoDB at `localhost:27017`, whatever `MONGO_URI`
+says. If `npm run dev` isn't running, start MongoDB first:
+
+```bash
+docker compose up -d mongo
+npm test
+```
+
+Each run creates its own temporary database and deletes it at the end, so your data isn't touched. To test by hand in the browser, follow the checklist in
+[docs/testing.md](docs/testing.md).
 
 ## Commands
 
-| Command                           | What it does                                                                   |
-|-----------------------------------|--------------------------------------------------------------------------------|
-| `npm run dev`                     | Runs the client and API together at http://localhost:8888                      |
-| `npm run dev -w client`           | Runs only the client, at http://localhost:5173 (it can't load data on its own) |
-| `npm run dev -w server`           | Runs only the API, at http://localhost:3001 (try `/api/health`)                |
-| `npm run seed`                    | Resets the sample constructs in the database `MONGO_URI` points to             |
-| `npm run build`                   | Builds the client into `client/dist`                                           |
-| `npm run lint`                    | Lints the client                                                               |
-| `npm run typecheck`               | Type-checks the API and `shared`                                               |
-| `npm install <package> -w client` | Adds a package to the client (`-w server` for the API)                         |
-| `docker compose down`             | Stops the local MongoDB and keeps its data                                     |
+| Command                 | What it does                                                                                                                   |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `npm run dev`           | Starts MongoDB in Docker, then the app and its API at http://localhost:8888                                                    |
+| `npm run seed`          | Resets the 10 sample constructs, keeping any you made, and adds missing sample accounts, in the database `MONGO_URI` points to |
+| `npm test`              | Runs the API tests against the local MongoDB                                                                                   |
+| `npm run build`         | Type-checks the client and builds it into `client/dist`                                                                        |
+| `npm run lint`          | Lints the client with ESLint                                                                                                   |
+| `npm run typecheck`     | Type-checks the server and `shared`                                                                                            |
+| `npm run dev -w server` | Runs only the API, at http://localhost:3001, and restarts it when you save a file                                              |
+| `docker compose down`   | Stops MongoDB. Add `-v` to delete its data too                                                                                 |
 
-[More info ↓](#commands-in-detail)
+## Configuration
 
-## API
+Settings live in `.env` in the repo root, which Git ignores. The API and the seed script read it; the client needs none.
 
-Every route is under `/api` and answers with JSON. [More info ↓](#api-details)
+| Variable                  | Needed        | What it's for                                                                                                                               |
+|---------------------------|---------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `MONGO_URI`               | Yes           | The MongoDB connection string, ending in the database name. `.env.example` has the local one                                                |
+| `SESSION_SECRET`          | Yes           | Signs the session cookie. At least 32 characters; without it, signing in and registering answer 503                                         |
+| `SEED_ANALYST_PASSWORD`   | For seeding   | The `analyst` account's password, 15–128 characters                                                                                         |
+| `SEED_NETRUNNER_PASSWORD` | For seeding   | The `netrunner` account's password, 15–128 characters                                                                                       |
+| `SEED_EXECUTIVE_PASSWORD` | For seeding   | The `executive` account's password, 15–128 characters                                                                                       |
+| `APP_ORIGIN`              | When deployed | The exact address you open the app at, with no slash at the end. Requests from other addresses get 403. Defaults to `http://localhost:8888` |
+| `PORT`                    | No            | The port for `npm run dev -w server`. Defaults to 3001                                                                                      |
+| `TRUST_PROXY`             | No            | How many proxies to trust for visitors' IP addresses, from 0 to 99. Leave it at 0                                                           |
 
-| Request                      | Returns                                                                   |
-|------------------------------|---------------------------------------------------------------------------|
-| `GET /api/health`            | `"status":"ok"`, and whether the database is connected                    |
-| `GET /api/constructs`        | Every construct, A–Z by name                                              |
-| `GET /api/constructs/:id`    | One construct ([its fields ↓](#construct-fields))                         |
-| `POST /api/constructs`       | Saves a new construct (netrunners and executives) and returns it with 201 |
-| `PUT /api/constructs/:id`    | Changes a construct (netrunners and executives) and returns it            |
-| `DELETE /api/constructs/:id` | Deletes a construct for good (executives only) and answers 204            |
+A deployed copy doesn't read `.env`: set the same variables in Netlify instead ([see below](#2-create-the-site-on-netlify)).
 
-## Project layout
+## Deploy your own copy
 
-```text
-client/     React app (Vite)
-server/     Express API
-shared/     Types and rules both sides import as @aci/shared
-netlify/    Netlify Function that wraps the API
-scripts/    Setup step that npm run dev runs first
-docs/       Design docs, diagrams and saved API requests
-```
+A deployed copy uses two services that have free plans: Netlify serves the app and runs the API as a function, and MongoDB Atlas holds the data.
 
-Where new code goes: [docs/project-folder-structure.md](docs/project-folder-structure.md). [All docs ↓](#docs-and-design-files)
+### 1. Create the database on MongoDB Atlas
 
-## Git workflow
+1. **Cluster.** In [MongoDB Atlas][atlas], create a free (M0) cluster. An AWS region in US East keeps it close to Netlify's functions, which run in Ohio by default.
+2. **Database user.** Add a user with password authentication and only the `readWrite` role on the `aci` database. Make its password with the command below.
+3. **Network access.** Add `0.0.0.0/0` (allow access from anywhere) to the IP access list. Netlify's functions have no fixed IP addresses, so the password is the only
+   lock: keep it long and random.
+4. **Connection string.** Under **Connect → Drivers**, copy the `mongodb+srv://` string. Fill in the user and password, and add `aci` after the last slash:
+   `mongodb+srv://USER:PASSWORD@CLUSTER.xxxxx.mongodb.net/aci`. Without `aci`, MongoDB uses a database called `test`.
 
-- Branch from `dev` and put the Jira key in the branch name: `ACI-11-dashboard-list`
-- Start commit messages with the key: `ACI-11 feat(client): add construct list`
-- Open a pull request into `dev`, and have your teammate review it before merging
-- Merge `dev` into `main` only for sprint demos, since every merge into `main` redeploys the live site
-
-## Deploys
-
-Netlify builds the live site from `main` with the settings in `netlify.toml`: the client as static files, and the API as one Netlify Function that answers `/api/*`. The live
-API reads a MongoDB Atlas database instead of
-Docker. [Atlas setup ↓](#live-database-mongodb-atlas) · [Seeding Atlas ↓](#seeding-atlas) · [Troubleshooting ↓](#fixing-a-disconnected-live-database)
-
----
-
-## More info
-
-The details behind the links above.
-
-### What works so far
-
-- The dashboard at `/` lists every construct from `GET /api/constructs` and opens the first one.
-- Selecting a construct shows its details at `/constructs/<id>`.
-- If the API or the database is down, the dashboard shows "Archive offline" with a **Try again** button.
-- Unknown pages, like `/missing`, and unknown construct ids get a themed 404 page.
-- Netrunners and executives can add a construct: **Create record** opens a form at `/constructs/new`, shows a message next to each missing or invalid field, and opens the new
-  construct after saving.
-- **Edit record** opens the same form at `/constructs/<id>/edit`, filled in with the construct's current values, and goes back to its profile
-  after saving.
-- Executives can delete a construct: **Delete record** asks for confirmation, then goes back to the dashboard.
-
-### Prerequisites
-
-- **[Node.js 24][node-install]**, the version in `.nvmrc`, which Netlify builds with too. Pick v24 in the download page's version menu. Node.js comes with npm, and
-  npm's [install guide][npm-install] also covers version managers like nvm.
-- **[Docker Desktop][docker-install]** runs the local MongoDB and includes Docker Compose. Without it the app still starts, but has no data.
-- **[Netlify CLI][netlify-cli-install]** runs `npm run dev`. Install it with `npm install -g netlify-cli`. It doesn't need a Netlify account, `netlify login` or
-  `netlify link`.
-
-### Environment variables
-
-The API and the seed script read `.env` from the repo root; the client needs none. Git ignores `.env`, so it's never committed.
-
-| Key         | What it's for                                        |
-|-------------|------------------------------------------------------|
-| `MONGO_URI` | The database the API and `npm run seed` use          |
-| `PORT`      | The port for `npm run dev -w server` (3001 if unset) |
-
-`npm run dev -w server` won't start without the file. The live site doesn't use one: Netlify passes `MONGO_URI` to the API from its own environment variables
-([Atlas setup](#live-database-mongodb-atlas)).
-
-### Local database and sample data
-
-`docker compose up -d mongo` runs MongoDB 8 at `localhost:27017`, reachable only from your computer. Its data lives in the `mongo_data` Docker volume, so `docker compose down`
-keeps it. `docker compose down -v` deletes the local database.
-
-`npm run seed` loads the 10 constructs in `server/src/scripts/seedConstructs.ts`, covering clearance levels 1–3 and all four statuses. Rerun it any time for a fresh set: it
-replaces earlier copies of the seeds (matched by `slug`) instead of duplicating them, and leaves constructs made in the app alone. A successful run ends with `[seed] Done`.
-
-### Commands in detail
-
-- **`npm run dev`** runs `netlify dev` on port 8888. Behind it, Vite serves the client on port 5173, and the API runs as the Netlify Function, with the live site's redirects
-  from `netlify.toml` and the variables from `.env`.
-- **Use `npm run dev`, not `netlify dev`.** The npm script adds `--filter @aci/client` and first runs `scripts/prepare-netlify-dev.mjs`, which the function needs to load
-  locally.
-- **`npm run dev -w client`** calls the API at relative `/api/...` URLs, which only `npm run dev` and Netlify answer, so on its own the dashboard shows "Archive offline".
-- **`npm run dev -w server`** restarts the API when you save a server file. To send [docs/api.http](docs/api.http)'s requests to it, change `@baseUrl` to
-  `http://localhost:3001/api`.
-- **`npm run lint`** runs ESLint in the client, the only workspace set up for it. **`npm run typecheck`** checks the server and the `shared` code it imports, and
-  **`npm run build`** type-checks the client.
-- **Packages** that `netlify/functions/api.ts` imports directly, like `serverless-http`, go in the root `package.json`: `npm install <package>`, with no `-w`.
-
-### API details
-
-- `GET /api/constructs/:id` answers 400 `Invalid id` when the id can't be a MongoDB id, and 404 `Construct not found` when no construct has it.
-- When MongoDB can't be reached, the construct routes answer 503 `Database unavailable`, and `/api/health` reports `"database":"disconnected"`.
-- Errors look like `{"error":"Construct not found"}`. Unknown `/api` paths get a JSON 404.
-- `POST /api/constructs` takes the [construct fields](#construct-fields) except `slug`, `createdBy` and the timestamps, which the server sets; sending them returns 400. It
-  needs the `X-CSRF-Token` from `/api/auth/me`. `clearanceLevel` is required and can't be above your own. Analysts get 403. A missing or invalid field returns 400 with a
-  message for each one: `{"error":"Check these fields: name","fields":{"name":"Required"}}`.
-- `PUT /api/constructs/:id` changes only the fields you send, checks them by the same rules as `POST`, with the same 400 errors, and returns the construct. A field sent as
-  `null` is cleared: `skills` becomes an empty list, and a required field answers `Required`. It needs the `X-CSRF-Token` too. Analysts get 403, and an unknown id or one
-  above your clearance gets 404.
-- `DELETE /api/constructs/:id` deletes a construct for good and answers 204 with no body. It needs the `X-CSRF-Token` too. Analysts and netrunners get 403, and an unknown id
-  gets 404.
-- [docs/api.http](docs/api.http) has these requests ready to send from VS Code with the REST Client extension.
-
-### Construct fields
-
-The model is in `server/src/modules/constructs/construct.model.ts`, and the matching `Construct` type in `shared/src/construct.ts`. Required: `name`, `gender`, `birthdate`,
-`personality` and `history`. `status` defaults to `active`, `clearanceLevel` to 3 and `skills` to an empty list.
-
-| Field                       | Type         | Notes                                                                          |
-|-----------------------------|--------------|--------------------------------------------------------------------------------|
-| `slug`                      | Text         | Unique readable id, like `johnny-silverhand`. The seed finds its records by it |
-| `name`, `alias`             | Text         |                                                                                |
-| `gender`                    | Text         |                                                                                |
-| `birthdate`                 | Date         |                                                                                |
-| `affiliation`, `occupation` | Text         |                                                                                |
-| `personality`               | Text         |                                                                                |
-| `history`                   | Text         | The construct's bio                                                            |
-| `skills`                    | List of text |                                                                                |
-| `status`                    | Text         | `active`, `dormant`, `corrupted` or `quarantined`                              |
-| `integrity`                 | Whole number | 0–100                                                                          |
-| `clearanceLevel`            | Whole number | 1–3, the lowest clearance that can see it: analyst 1, netrunner 2, executive 3 |
-| `scannedAt`                 | Date         | The last scan                                                                  |
-| `createdBy`                 | User id      | Who created it. Empty for seeded constructs                                    |
-| `createdAt`, `updatedAt`    | Date         | Set automatically                                                              |
-
-### Docs and design files
-
-| File                                                                 | What's in it                                                                                                    |
-|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| [docs/project-folder-structure.md](docs/project-folder-structure.md) | Where new code goes, and why. Its tree also shows files planned for later cards                                 |
-| [docs/database-schema.md](docs/database-schema.md)                   | The MongoDB collections and the optional Neo4j graph                                                            |
-| [docs/Database_Schema_Diagram.pdf](docs/Database_Schema_Diagram.pdf) | The database diagram, drawn with a tool for relational databases ([note](docs/DATABASE_DIAGRAM_DISCLAIMER.txt)) |
-| [docs/acceptance-criteria.md](docs/acceptance-criteria.md)           | Acceptance criteria and test cases for Sprints 1–3                                                              |
-| [docs/ArchitectureDiagram.png](docs/ArchitectureDiagram.png)         | The architecture diagram                                                                                        |
-| [docs/ACI_GUI_Wireframe.png](docs/ACI_GUI_Wireframe.png)             | Wireframes of the login, dashboard and contact screens                                                          |
-| [docs/api.http](docs/api.http)                                       | Saved API requests                                                                                              |
-
-### Live database (MongoDB Atlas)
-
-Every Netlify deploy, including the live site, reads one free MongoDB Atlas cluster. Netlify passes its connection string to the API as `MONGO_URI`, so the string never goes
-in the repo. Local development keeps using Docker.
-
-One teammate sets it up once:
-
-1. **Cluster.** In Atlas, select **Create** and choose the **Free** tier (M0) on AWS, in a US East region near Netlify's functions in Ohio.
-2. **App user.** Under **Security → Database & Network Access → Database Users**, add a user named `aci_app` with **Password** authentication and a password made with the
-   command below. Under **Specific Privileges**, give it `readWrite` on the `aci` database, then delete its built-in role. Also delete any user Atlas made during setup,
-   because that one has the Atlas admin role.
-3. **Network access.** Under **IP Access List**, select **Add IP Address → Allow Access from Anywhere** (`0.0.0.0/0`). Netlify Functions have no fixed IP addresses, so the
-   password is the only lock.
-4. **Connection string.** **Clusters → Connect → Drivers and Client Libraries** shows `mongodb+srv://<db_username>:<db_password>@CLUSTER.xxxxx.mongodb.net/`. Fill in the user
-   and password, and add `aci` after the last slash: `mongodb+srv://aci_app:PASSWORD@CLUSTER.xxxxx.mongodb.net/aci`. Without it, MongoDB uses a database called `test`, which
-   `aci_app` can't write to.
-5. **Netlify.** Under **Project configuration → Environment variables**, select **Add a variable → Add a single variable**. Use the key `MONGO_URI` and the string from step 4,
-   the same for every deploy context. Leave **Contains secret values** unticked: on the free plan, secret-flagged variables have been reported to reach functions empty or
-   masked, and the flag can't be removed once set. Netlify encrypts every variable either way.
-6. **Deploy.** Functions only see a new or changed variable after the next deploy. For the live site, use **Deploys → Trigger deploy** or wait for the next merge into `main`.
-7. **Seed.** Fill Atlas with the sample data, as in [Seeding Atlas](#seeding-atlas).
-8. **Check.** On the deploy, `/api/health` answers `"database":"connected"`, and the dashboard lists the sample constructs.
-
-Make the password on your own computer, and keep it in a password manager. This prints 32 random letters, digits, `-` and `_`, none of which need escaping in a connection
-string:
+This prints a random 32-character password that needs no escaping in a connection string:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
 ```
 
-### Seeding Atlas
+### 2. Create the site on Netlify
 
-Give the seed the Atlas connection string for one run; a `MONGO_URI` set this way wins over the one in `.env`. These commands ask for the string instead of taking it on the
-command line, so the password stays out of your shell history. Paste it when asked and press Enter:
+1. **Fork** this repo on GitHub.
+2. **Import it.** In Netlify, open **Add new project → Import an existing project** and choose your fork. The build settings come from `netlify.toml`, and the
+   Node.js version from `.nvmrc`.
+3. **Add environment variables** under **Project configuration → Environment variables**:
+   - `MONGO_URI`: the connection string from step 1
+   - `SESSION_SECRET`: a new random value from the same command
+   - `APP_ORIGIN`: your site's address, like `https://your-site.netlify.app`, with no slash at the end
+
+   Leave **Contains secret values** unticked. Free-plan users have reported secret-flagged values reaching functions empty, and the setting can't be undone.
+4. **Deploy again.** Functions only see variables that existed when they were deployed, so use **Deploys → Trigger deploy** after adding them.
+
+### 3. Load the sample data
+
+Run the seed from your computer, pointed at Atlas. A `MONGO_URI` set in your shell wins over the one in `.env`, and the sample accounts get the passwords in your
+`.env`. These commands ask for the connection string, which keeps it out of your shell history:
+
+```bash
+# macOS, Linux or Git Bash (the string stays hidden while you paste it)
+printf 'Atlas MONGO_URI: '; read -rs MONGO_URI; echo; MONGO_URI="$MONGO_URI" npm run seed; unset MONGO_URI
+```
 
 ```powershell
 # Windows PowerShell
 $env:MONGO_URI = Read-Host 'Atlas MONGO_URI'; npm run seed; Remove-Item Env:MONGO_URI
 ```
 
-```bash
-# macOS, Linux, Git Bash (the string stays hidden while you paste it)
-printf 'Atlas MONGO_URI: '; read -rs MONGO_URI; echo; MONGO_URI="$MONGO_URI" npm run seed; unset MONGO_URI
+The first line of output should name a host ending in `mongodb.net` and the database `aci`. To check the site, open `/api/auth/csrf` on it: a `csrfToken` there
+means the API reached the database. Then sign in with each sample account.
+
+On Windows, a `mongodb+srv://` string can fail here with `querySrv ECONNREFUSED`, a Node.js problem on Windows. Seed with Atlas's **Legacy URI String** instead,
+which starts with `mongodb://` and lists three hosts: put `aci` after the last `:27017/`, before the `?`, and keep `authSource=admin`. Netlify keeps the
+`mongodb+srv://` string.
+
+### If the deployed site doesn't work
+
+If signing in says `Request origin is not allowed`, `APP_ORIGIN` doesn't exactly match the address in your browser: fix it and deploy again. Deploy Previews and
+branch deploys have addresses of their own, so signing in only works at the address in `APP_ORIGIN`.
+
+If it says `Access service unavailable`, open **Logs & metrics → Functions → api** in Netlify and find the first `[db]` line:
+
+| The `[db]` line says                                             | Fix                                                                                                         |
+|------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `MONGO_URI is not set`                                           | Add the variable, then deploy again                                                                         |
+| `bad auth`                                                       | The user or password in `MONGO_URI` is wrong                                                                |
+| `Could not connect to any servers in your MongoDB Atlas cluster` | Add `0.0.0.0/0` to the cluster's IP access list                                                             |
+| `querySrv ENOTFOUND`                                             | The cluster address in `MONGO_URI` has a typo                                                               |
+| There's no `[db]` line                                           | `SESSION_SECRET` is missing or shorter than 32 characters, or `APP_ORIGIN` isn't a plain `https://` address |
+
+## API
+
+Every route is under `/api` and answers with JSON. Construct routes need you to be signed in. Requests that change something need an `X-CSRF-Token` header: before
+you sign in, use the token from `/api/auth/csrf`, and after, the one that signing in or `/api/auth/me` returns.
+
+| Request                      | Who                  | What it does                                                                       |
+|------------------------------|----------------------|------------------------------------------------------------------------------------|
+| `GET /api/health`            | Anyone               | Answers `{"status":"ok"}`, without checking the database                           |
+| `GET /api/auth/csrf`         | Anyone               | Starts a session and returns a CSRF token                                          |
+| `POST /api/auth/register`    | Anyone               | Creates an analyst account from `username`, `name` and `password`, and answers 201 |
+| `POST /api/auth/login`       | Anyone               | Signs in with `username` and `password`, and returns the user and a new CSRF token |
+| `GET /api/auth/me`           | Signed in            | Returns your user and your CSRF token                                              |
+| `POST /api/auth/logout`      | Signed in            | Signs out and answers 204                                                          |
+| `GET /api/constructs`        | Every role           | Lists the constructs you're cleared to see, A–Z by name                            |
+| `GET /api/constructs/:id`    | Every role           | Returns one construct                                                              |
+| `POST /api/constructs`       | Netrunner, executive | Creates a construct and answers 201                                                |
+| `PUT /api/constructs/:id`    | Netrunner, executive | Changes the fields you send and returns the construct                              |
+| `DELETE /api/constructs/:id` | Executive            | Deletes a construct for good and answers 204                                       |
+
+- **Errors** look like `{"error":"Construct not found"}`. Signed out, construct routes answer 401 `Login required`. A role that can't do something gets 403
+  `Permission denied`. An unknown id, or one above your clearance, gets 404 `Construct not found`, and an id that can't be a MongoDB id gets 400 `Invalid id`. 503
+  means the database can't be reached.
+- **Invalid fields** answer 400 with a message for each one: `{"error":"Check these fields: name","fields":{"name":"Required"}}`.
+- **Limits.** Usernames are 3–32 letters, digits, dots, underscores or hyphens, and passwords are 15–128 characters. A session ends after 30 minutes idle or 8
+  hours in all. Ten wrong passwords for one username lock it for 15 minutes (429).
+
+**Construct fields.** `POST` and `PUT` take these. The server sets `slug`, `createdBy`, `createdAt` and `updatedAt`, and any other field answers 400.
+
+| Field                                      | Type         | Notes                                                           |
+|--------------------------------------------|--------------|-----------------------------------------------------------------|
+| `name`, `gender`, `personality`, `history` | Text         | Required. `history` is the bio                                  |
+| `birthdate`                                | Date         | Required                                                        |
+| `clearanceLevel`                           | 1, 2 or 3    | Required when creating, and no higher than your own clearance   |
+| `alias`, `affiliation`, `occupation`       | Text         |                                                                 |
+| `skills`                                   | List of text |                                                                 |
+| `status`                                   | Text         | `active` (the default), `dormant`, `corrupted` or `quarantined` |
+| `integrity`                                | Whole number | 0–100                                                           |
+| `scannedAt`                                | Date         | When it was last scanned                                        |
+
+`PUT` changes only the fields you send, with the same checks. A field sent as `null` is cleared, so a required one answers `Required`.
+[docs/api.http](docs/api.http) has a request for each route, ready to send with the VS Code REST Client extension.
+
+## Project structure
+
+```text
+client/    React app, built with Vite
+server/    Express API: routes, Mongoose models, the seed script and the tests
+shared/    Types and the table of what each role can do, used by both sides as @aci/shared
+netlify/   The Netlify Function that runs the Express app
+scripts/   A setup step that npm run dev runs before it starts
+docs/      Database schema, test checklist, API requests and design notes
 ```
 
-The first line, `[db] MongoDB connected (…)`, should name a host ending in `mongodb.net` and the database `aci`, not `localhost/aci`. Seed Atlas again whenever the sample data
-changes, so the live site has it too.
+On Netlify, requests to `/api/*` go to the function in `netlify/functions/api.ts`, which runs the Express app from `server/src/app.ts`, and every other path gets
+the React app. `npm run dev` runs the same setup on your computer through `netlify dev`. More detail:
+[docs/project-folder-structure.md](docs/project-folder-structure.md).
 
-On Windows, a `mongodb+srv://` string can fail here with `querySrv ECONNREFUSED`. That's a Node.js bug on Windows, not an Atlas problem. Seed with Atlas's **Legacy URI
-String** (`mongodb://…`, with three hosts) instead: put `aci` between the last `:27017/` and the `?`, and keep `authSource=admin`. Netlify keeps the `mongodb+srv://` string.
+## Troubleshooting
 
-### Fixing a disconnected live database
+| What you see                                                                        | What to do                                                                                                                                                  |
+|-------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `npm run dev` stops with a Docker error, like `Cannot connect to the Docker daemon` | Start Docker Desktop, wait until it's running, and try again                                                                                                |
+| `netlify` isn't found or isn't recognized                                           | Install the Netlify CLI: `npm install -g netlify-cli`                                                                                                       |
+| `port is already allocated` or `address already in use`                             | Another MongoDB is using port 27017. Stop it, then run `npm run dev` again                                                                                  |
+| The seed says `Password must be 15–128 characters`                                  | Fill in the three `SEED_…_PASSWORD` lines in `.env`                                                                                                         |
+| `Access service unavailable`, `Access service offline` or `Archive offline`         | MongoDB isn't running, or `SESSION_SECRET` is missing or shorter than 32 characters. Fix it and restart `npm run dev`                                       |
+| `Invalid username or password` with the password from `.env`                        | The account was created with an earlier password. To start over with an empty database, run `docker compose down -v`, then `npm run dev` and `npm run seed` |
+| `Request origin is not allowed`                                                     | Open the app at exactly http://localhost:8888, or set `APP_ORIGIN` to the address you use                                                                   |
+| `Too many attempts. Try again later`                                                | Ten wrong passwords locked that username. Wait 15 minutes                                                                                                   |
+| `module is not defined in ES module scope` from the API                             | Start the app with `npm run dev`, not `netlify dev`: the npm script runs a setup step first                                                                 |
 
-If `/api/health` says `"database":"disconnected"`, open **Logs & metrics → Functions → api** in Netlify (choose the branch) and read the first `[db]` line:
+## More docs
 
-| The `[db]` line says                                             | Fix                                           |
-|------------------------------------------------------------------|-----------------------------------------------|
-| `MONGO_URI is not set`                                           | Add the variable, then deploy again           |
-| `bad auth`                                                       | The user or password in `MONGO_URI` is wrong  |
-| `Could not connect to any servers in your MongoDB Atlas cluster` | Add `0.0.0.0/0` to the IP Access List         |
-| `querySrv ENOTFOUND`                                             | The cluster address in `MONGO_URI` has a typo |
+- [docs/database-schema.md](docs/database-schema.md): the collections and indexes, and how sessions and sign-in attempts are stored
+- [docs/testing.md](docs/testing.md): a manual test checklist for every role, and the known bugs with their planned fixes
+- [docs/api.http](docs/api.http): a request for each route, for the VS Code REST Client extension
+- [docs/project-folder-structure.md](docs/project-folder-structure.md): where each kind of code goes, and why
+- [docs/ArchitectureDiagram.png](docs/ArchitectureDiagram.png): an architecture diagram. Its AI agent and Neo4j parts aren't built
 
-[node-install]: https://nodejs.org/en/download
-[npm-install]: https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/
-[docker-install]: https://docs.docker.com/get-docker/desktop/
-[netlify-cli-install]: https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/
+## Disclaimer
+
+This is an unofficial fan project, not affiliated with or endorsed by CD PROJEKT RED. Cyberpunk 2077, Arasaka and the characters in the sample data belong to their
+respective owners.
+
+[node]: https://nodejs.org/en/download
+[docker]: https://docs.docker.com/get-docker/desktop/
+[netlify-cli]: https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/
+[git]: https://git-scm.com/downloads
+[atlas]: https://www.mongodb.com/cloud/atlas/register
